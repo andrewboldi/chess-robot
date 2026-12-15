@@ -43,8 +43,8 @@ text = re.sub(r'\s+', ' ', text)
 PAPER = [
  ('won the first by checkmate', r'won the first by checkmate'),
  ('91.6% of 786 manipulations', r'91\.6% of 786 manipulations'),
- ('from 17.5% to 77.5%', r'from 17\.5% to 77\.5%'),
- ('median error of 3.2 mm', r'median error of 3\.2 mm'),
+ ('from 17.5% to 77.5%', r'matuszek2011gambit'),   # Gambit's own Fig. 10 (7/40 vs 31/40), checked in its PDF 2026-12-15; the paper cites it
+ ('median error of 3.2 mm', r'median 3\.2 mm on its own images'),
  ('looking down at about 47° and 38°', r'about 47 deg and 38 deg'),
  ('cross at 94°', r'cross at 94 deg'),
  ('92.8% of boards exactly', r'92\.8% of exact boards at d=0, 90\.1% at a tenth of a square, 19\.6% at a quarter and 0\.3% at half'),
@@ -80,9 +80,9 @@ PAPER = [
  ('1.7 mm for every 100 mm', r'1\.7 mm for every 100 mm'),
  ('8.7 mm RMS', r'8\.7 mm RMS in the board\'s plane'),
  ('median 5.0 mm toward a', r'median 5\.0 mm toward a, rows touched from h to a 5\.9 mm toward h'),
- ('2.87 to 1.63 N·m', r'from 2\.87 to 1\.63 N'),
+ ('2.87 to 1.63 N·m', r'2\.87 N m without a gravity spring and 1\.63 with one'),
  ('at least 1.5° short', r'at least 1\.5 deg short'),
- ('agreed with eye and ruler to about 2 mm', r'agreed with eye and ruler to about 2 mm'),
+ ('agreed with eye and ruler to about 2 mm', r'within about 2 mm by eye and ruler'),
  ('7.7 N·m/rad', r'7\.7'),
  ('0 of 30 closed-loop trials', r'0 of 30 in closed loop|failed all 30 closed-loop trials'),
  ('Nobody made a move for the robot', r'.'),   # wording fixed by the project lead (BRIEF_COMMON facts)
