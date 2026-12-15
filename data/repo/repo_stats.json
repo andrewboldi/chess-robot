@@ -1,0 +1,952 @@
+{
+  "as_of": "2026-12-15 00:10 PST",
+  "final": true,
+  "repo_url": "https://github.com/flhkl1/chess-bot",
+  "main_head_sha": "f33e8f643e120352270349a22e748e94c786d107",
+  "main_head_sha_graphql_latest_commit": "f33e8f643e120352270349a22e748e94c786d107",
+  "commits": {
+    "main_count": {
+      "value": 2791,
+      "how": "git rev-list --count origin/main (cross-checked against GraphQL history length)"
+    },
+    "main_count_graphql": 2791,
+    "main_first_commit_pst": "2026-11-06 20:03 PST",
+    "main_last_commit_pst": "2026-12-14 19:43 PST",
+    "main_first_commit_utc": "2026-11-07T04:03:17Z",
+    "main_last_commit_utc": "2026-12-15T03:43:18Z",
+    "main_span_days": {
+      "value": 38.0,
+      "how": "last minus first committedDate on main, days"
+    },
+    "main_merge_commits": {
+      "value": 644,
+      "how": "git rev-list --count --merges origin/main"
+    },
+    "all_prs_sum": {
+      "value": 5908,
+      "how": "sum of pullRequests.nodes.commits.totalCount (GraphQL); includes commits later squashed away"
+    },
+    "all_remote_branches_reachable": {
+      "value": 3345,
+      "how": "git rev-list --count --remotes=origin (after fetching refs/heads/*)"
+    }
+  },
+  "changes": {
+    "merged_prs_additions": {
+      "value": 5069636,
+      "how": "sum of additions over merged PRs (GraphQL)"
+    },
+    "merged_prs_deletions": {
+      "value": 72389,
+      "how": "sum of deletions over merged PRs (GraphQL)"
+    },
+    "merged_prs_files_changed_sum": {
+      "value": 18906,
+      "how": "sum of changedFiles over merged PRs (GraphQL); a file touched by N PRs counts N times"
+    },
+    "main_commits_additions": {
+      "value": 15953909,
+      "how": "sum of commit additions on main (GraphQL Commit.additions)"
+    },
+    "main_commits_deletions": {
+      "value": 266119,
+      "how": "sum of commit deletions on main (GraphQL Commit.deletions)"
+    },
+    "main_commits_files_changed_sum": {
+      "value": 136471,
+      "how": "sum of Commit.changedFilesIfAvailable on main"
+    },
+    "note": "git log --shortstat was not run: the clone is blob-less and the 4 GB of blobs do not fit on disk; GraphQL commit stats are GitHub's own first-parent diffs."
+  },
+  "branches": {
+    "current_remote_branches": {
+      "value": 61,
+      "how": "git for-each-ref refs/remotes/origin (excluding HEAD); GraphQL refs totalCount = 61"
+    },
+    "distinct_pr_head_branch_names": {
+      "value": 377,
+      "how": "distinct pullRequests.headRefName (GraphQL), includes deleted branches and fork heads"
+    }
+  },
+  "prs": {
+    "total": {
+      "value": 389,
+      "how": "pullRequests totalCount via GraphQL pagination"
+    },
+    "merged": 313,
+    "closed_unmerged": 30,
+    "open": 46,
+    "draft_open": 34,
+    "draft_any_state": 64,
+    "median_commits_per_merged_pr": 3
+  },
+  "issues": {
+    "total": {
+      "value": 242,
+      "how": "issues via GraphQL (excludes PRs)"
+    },
+    "open": 155,
+    "closed": 87,
+    "labels": {
+      "value": 63,
+      "how": "repository.labels.totalCount"
+    },
+    "milestones": {
+      "value": 13,
+      "how": "repository.milestones.totalCount (all states)"
+    },
+    "milestones_open": 9
+  },
+  "contributors": {
+    "distinct_github_accounts": {
+      "value": 5,
+      "how": "union of PR authors and main-commit authors that GitHub links to an account (logins only counted, not written)"
+    },
+    "pr_authors": 4,
+    "main_commit_author_accounts": 4,
+    "commit_authors_not_linked_to_an_account": 2,
+    "note": "Counts GitHub accounts only; Co-Authored-By trailers are not counted, and commits whose author e-mail is not linked to an account are reported separately as a count.",
+    "issue_authors": 3
+  },
+  "size": {
+    "total_files_on_main": {
+      "value": 25311,
+      "how": "blob entries in GET git/trees/<main sha>?recursive=1 (not truncated)"
+    },
+    "total_bytes_on_main": 5036022355,
+    "github_reported_repo_size_kb": {
+      "value": 4146180,
+      "how": "GraphQL repository.diskUsage (all history, packed, KB)"
+    },
+    "top_level_folder_files_and_mb": {
+      "dataset": {
+        "files": 17133,
+        "mb": 2847.0
+      },
+      "runs": {
+        "files": 2793,
+        "mb": 873.7
+      },
+      "results": {
+        "files": 1698,
+        "mb": 835.1
+      },
+      "hardware": {
+        "files": 492,
+        "mb": 238.6
+      },
+      "calib": {
+        "files": 405,
+        "mb": 110.9
+      },
+      "ik_chess": {
+        "files": 834,
+        "mb": 60.1
+      },
+      "src": {
+        "files": 915,
+        "mb": 26.8
+      },
+      "dec10_games": {
+        "files": 174,
+        "mb": 25.7
+      },
+      "night_1208": {
+        "files": 430,
+        "mb": 6.5
+      },
+      "tools": {
+        "files": 73,
+        "mb": 3.4
+      },
+      "docs": {
+        "files": 157,
+        "mb": 3.2
+      },
+      "(root files)": {
+        "files": 12,
+        "mb": 2.4
+      },
+      "out": {
+        "files": 7,
+        "mb": 1.1
+      },
+      ".beads": {
+        "files": 6,
+        "mb": 1.0
+      },
+      "tests": {
+        "files": 53,
+        "mb": 0.2
+      },
+      "scripts": {
+        "files": 49,
+        "mb": 0.2
+      },
+      "subprojects": {
+        "files": 10,
+        "mb": 0.1
+      },
+      "ci": {
+        "files": 53,
+        "mb": 0.1
+      },
+      ".github": {
+        "files": 8,
+        "mb": 0.0
+      },
+      "setup": {
+        "files": 6,
+        "mb": 0.0
+      },
+      "weights": {
+        "files": 3,
+        "mb": 0.0
+      }
+    }
+  },
+  "loc": {
+    "tool": "2.06",
+    "how": "cloc --json --by-file --skip-uniqueness on files extracted from origin/main with extensions ['.css', '.html', '.js', '.md', '.py', '.sh', '.toml', '.urdf', '.xml', '.yaml', '.yml'], excluding folders ['.beads', 'dataset', 'dec10_games', 'out', 'results', 'runs', 'weights'] and files ['RESULTS.md']",
+    "excluded_folders": {
+      "dataset": "labeled image dataset (17k jpg + jsonl labels)",
+      "runs": "real-robot run logs, frames, and videos",
+      "results": "experiment outputs: pickles, plots, logs, generated HTML reports",
+      "out": "generated output images",
+      "dec10_games": "game logs from the Dec 10 real-robot session",
+      "weights": "model-weight pointers",
+      ".beads": "issue-tracker export (JSON)"
+    },
+    "excluded_files": [
+      "RESULTS.md"
+    ],
+    "excluded_by_extension": "images, meshes (stl/3mf/step/glb/ply), models (pt/pkl/npz), JSON/JSONL/CSV/log data, notebooks (.ipynb, 6 files, output cells), bytecode, PDFs, video; vendored code: none found (no vendor/third_party/node_modules paths)",
+    "total": {
+      "files": 1821,
+      "blank": 23721,
+      "comment": 18341,
+      "code": 165590
+    },
+    "code_excluding_markdown": 155171,
+    "by_language": {
+      "Python": {
+        "files": 1547,
+        "blank": 20712,
+        "comment": 17789,
+        "code": 142541
+      },
+      "Markdown": {
+        "files": 134,
+        "blank": 2798,
+        "comment": 1,
+        "code": 10419
+      },
+      "XML": {
+        "files": 17,
+        "blank": 46,
+        "comment": 121,
+        "code": 6591
+      },
+      "JavaScript": {
+        "files": 3,
+        "blank": 63,
+        "comment": 63,
+        "code": 1784
+      },
+      "HTML": {
+        "files": 6,
+        "blank": 66,
+        "comment": 0,
+        "code": 1540
+      },
+      "Bourne Shell": {
+        "files": 104,
+        "blank": 17,
+        "comment": 301,
+        "code": 1523
+      },
+      "YAML": {
+        "files": 8,
+        "blank": 0,
+        "comment": 48,
+        "code": 829
+      },
+      "CSS": {
+        "files": 1,
+        "blank": 17,
+        "comment": 17,
+        "code": 355
+      },
+      "TOML": {
+        "files": 1,
+        "blank": 2,
+        "comment": 1,
+        "code": 8
+      }
+    },
+    "files_counted_vs_files_on_main": "1821 files selected of 25311 on main",
+    "exact_duplicate_files": {
+      "files": 60,
+      "code_lines": 8412,
+      "how": "files whose git blob sha equals one at an earlier path (sorted order); their code lines are included in the totals above"
+    },
+    "code_lines_without_exact_duplicates": 157178,
+    "by_top_folder": {
+      "src": {
+        "files": 719,
+        "code": 65482,
+        "comment": 7038,
+        "blank": 8573,
+        "top_languages": {
+          "Python": 57654,
+          "XML": 5818,
+          "Markdown": 1170
+        }
+      },
+      "ik_chess": {
+        "files": 576,
+        "code": 55232,
+        "comment": 5775,
+        "blank": 8676,
+        "top_languages": {
+          "Python": 53198,
+          "XML": 773,
+          "HTML": 645
+        }
+      },
+      "night_1208": {
+        "files": 92,
+        "code": 16079,
+        "comment": 3676,
+        "blank": 1861,
+        "top_languages": {
+          "Python": 13612,
+          "JavaScript": 1126,
+          "HTML": 537
+        }
+      },
+      "hardware": {
+        "files": 138,
+        "code": 8077,
+        "comment": 742,
+        "blank": 928,
+        "top_languages": {
+          "Python": 6658,
+          "Markdown": 1419
+        }
+      },
+      "docs": {
+        "files": 63,
+        "code": 5740,
+        "comment": 4,
+        "blank": 1478,
+        "top_languages": {
+          "Markdown": 5659,
+          "YAML": 49,
+          "Bourne Shell": 32
+        }
+      },
+      "tools": {
+        "files": 28,
+        "code": 3917,
+        "comment": 299,
+        "blank": 407,
+        "top_languages": {
+          "Python": 2896,
+          "JavaScript": 658,
+          "HTML": 322
+        }
+      },
+      "tests": {
+        "files": 53,
+        "code": 3432,
+        "comment": 201,
+        "blank": 987,
+        "top_languages": {
+          "Python": 3432
+        }
+      },
+      "scripts": {
+        "files": 48,
+        "code": 2913,
+        "comment": 308,
+        "blank": 294,
+        "top_languages": {
+          "Python": 2718,
+          "Bourne Shell": 157,
+          "HTML": 36
+        }
+      },
+      "calib": {
+        "files": 69,
+        "code": 1927,
+        "comment": 136,
+        "blank": 55,
+        "top_languages": {
+          "Python": 1693,
+          "Bourne Shell": 226,
+          "Markdown": 8
+        }
+      },
+      ".github": {
+        "files": 8,
+        "code": 787,
+        "comment": 45,
+        "blank": 2,
+        "top_languages": {
+          "YAML": 780,
+          "Markdown": 7
+        }
+      },
+      "(root files)": {
+        "files": 8,
+        "code": 673,
+        "comment": 16,
+        "blank": 160,
+        "top_languages": {
+          "Markdown": 579,
+          "Python": 86,
+          "TOML": 8
+        }
+      },
+      "ci": {
+        "files": 7,
+        "code": 670,
+        "comment": 73,
+        "blank": 159,
+        "top_languages": {
+          "Python": 594,
+          "Markdown": 76
+        }
+      },
+      "subprojects": {
+        "files": 6,
+        "code": 546,
+        "comment": 0,
+        "blank": 131,
+        "top_languages": {
+          "Markdown": 546
+        }
+      },
+      "setup": {
+        "files": 6,
+        "code": 115,
+        "comment": 28,
+        "blank": 10,
+        "top_languages": {
+          "Bourne Shell": 115
+        }
+      }
+    },
+    "by_second_level_folder": {
+      "src/pieces": {
+        "files": 392,
+        "code": 26106,
+        "comment": 2604,
+        "blank": 3411,
+        "top_languages": {
+          "Python": 25388,
+          "Bourne Shell": 430,
+          "Markdown": 288
+        }
+      },
+      "src/robot": {
+        "files": 194,
+        "code": 21393,
+        "comment": 1848,
+        "blank": 2750,
+        "top_languages": {
+          "Python": 15282,
+          "XML": 5818,
+          "Markdown": 285
+        }
+      },
+      "ik_chess/real": {
+        "files": 132,
+        "code": 17045,
+        "comment": 2112,
+        "blank": 3031,
+        "top_languages": {
+          "Python": 17017,
+          "Markdown": 28
+        }
+      },
+      "ik_chess/scripts": {
+        "files": 226,
+        "code": 15062,
+        "comment": 986,
+        "blank": 1399,
+        "top_languages": {
+          "Python": 15023,
+          "Bourne Shell": 39
+        }
+      },
+      "ik_chess/ik_chess": {
+        "files": 79,
+        "code": 13431,
+        "comment": 1886,
+        "blank": 2027,
+        "top_languages": {
+          "Python": 12624,
+          "XML": 773,
+          "Markdown": 34
+        }
+      },
+      "night_1208/yuan_closed_loop_src": {
+        "files": 51,
+        "code": 10661,
+        "comment": 1493,
+        "blank": 1212,
+        "top_languages": {
+          "Python": 10661
+        }
+      },
+      "src/closed_loop": {
+        "files": 39,
+        "code": 9059,
+        "comment": 1294,
+        "blank": 1011,
+        "top_languages": {
+          "Python": 8458,
+          "Markdown": 494,
+          "Bourne Shell": 107
+        }
+      },
+      "ik_chess/tests": {
+        "files": 124,
+        "code": 7553,
+        "comment": 715,
+        "blank": 1958,
+        "top_languages": {
+          "Python": 7553
+        }
+      },
+      "hardware/so101_long_print": {
+        "files": 99,
+        "code": 5226,
+        "comment": 515,
+        "blank": 673,
+        "top_languages": {
+          "Python": 3807,
+          "Markdown": 1419
+        }
+      },
+      "night_1208/remote_panel": {
+        "files": 13,
+        "code": 4009,
+        "comment": 2046,
+        "blank": 494,
+        "top_languages": {
+          "Python": 1871,
+          "JavaScript": 1126,
+          "HTML": 537
+        }
+      },
+      "hardware/simul_rail": {
+        "files": 39,
+        "code": 2851,
+        "comment": 227,
+        "blank": 255,
+        "top_languages": {
+          "Python": 2851
+        }
+      },
+      "src/policy": {
+        "files": 29,
+        "code": 2718,
+        "comment": 470,
+        "blank": 517,
+        "top_languages": {
+          "Python": 2484,
+          "Bourne Shell": 131,
+          "Markdown": 103
+        }
+      },
+      "src/board": {
+        "files": 24,
+        "code": 2545,
+        "comment": 333,
+        "blank": 372,
+        "top_languages": {
+          "Python": 2505,
+          "Bourne Shell": 40
+        }
+      },
+      "calib/main42": {
+        "files": 68,
+        "code": 1919,
+        "comment": 136,
+        "blank": 52,
+        "top_languages": {
+          "Python": 1693,
+          "Bourne Shell": 226
+        }
+      },
+      "scripts/long_arm": {
+        "files": 25,
+        "code": 1769,
+        "comment": 192,
+        "blank": 198,
+        "top_languages": {
+          "Python": 1666,
+          "Bourne Shell": 101,
+          "Markdown": 2
+        }
+      },
+      "src/ikteach": {
+        "files": 25,
+        "code": 1557,
+        "comment": 166,
+        "blank": 205,
+        "top_languages": {
+          "Python": 1433,
+          "Bourne Shell": 124
+        }
+      },
+      "tools/viewer3d": {
+        "files": 7,
+        "code": 1513,
+        "comment": 83,
+        "blank": 100,
+        "top_languages": {
+          "Python": 664,
+          "JavaScript": 658,
+          "HTML": 181
+        }
+      },
+      "tools/simul_render": {
+        "files": 10,
+        "code": 1495,
+        "comment": 115,
+        "blank": 163,
+        "top_languages": {
+          "Python": 1495
+        }
+      },
+      "scripts/nov21": {
+        "files": 22,
+        "code": 1107,
+        "comment": 104,
+        "blank": 95,
+        "top_languages": {
+          "Python": 1052,
+          "HTML": 36,
+          "Bourne Shell": 19
+        }
+      },
+      "ik_chess/viewer": {
+        "files": 2,
+        "code": 947,
+        "comment": 14,
+        "blank": 50,
+        "top_languages": {
+          "HTML": 645,
+          "Python": 302
+        }
+      },
+      ".github/workflows": {
+        "files": 6,
+        "code": 746,
+        "comment": 42,
+        "blank": 0,
+        "top_languages": {
+          "YAML": 746
+        }
+      },
+      "src/data": {
+        "files": 4,
+        "code": 717,
+        "comment": 51,
+        "blank": 87,
+        "top_languages": {
+          "Python": 717
+        }
+      },
+      "ik_chess/simtest": {
+        "files": 8,
+        "code": 697,
+        "comment": 62,
+        "blank": 124,
+        "top_languages": {
+          "Python": 679,
+          "Markdown": 18
+        }
+      },
+      "night_1208/run_logs": {
+        "files": 8,
+        "code": 648,
+        "comment": 70,
+        "blank": 80,
+        "top_languages": {
+          "Python": 565,
+          "Markdown": 83
+        }
+      },
+      "night_1208/yuan_closed_loop_root": {
+        "files": 18,
+        "code": 611,
+        "comment": 67,
+        "blank": 39,
+        "top_languages": {
+          "Python": 515,
+          "Bourne Shell": 96
+        }
+      },
+      "tools/label_ui": {
+        "files": 7,
+        "code": 527,
+        "comment": 17,
+        "blank": 56,
+        "top_languages": {
+          "Python": 357,
+          "HTML": 141,
+          "Markdown": 23
+        }
+      },
+      "src/sim": {
+        "files": 2,
+        "code": 444,
+        "comment": 44,
+        "blank": 61,
+        "top_languages": {
+          "Python": 444
+        }
+      },
+      "ik_chess/docs": {
+        "files": 4,
+        "code": 426,
+        "comment": 0,
+        "blank": 79,
+        "top_languages": {
+          "Markdown": 426
+        }
+      },
+      "src/views": {
+        "files": 4,
+        "code": 385,
+        "comment": 174,
+        "blank": 78,
+        "top_languages": {
+          "Python": 385
+        }
+      },
+      "src/classifier": {
+        "files": 2,
+        "code": 311,
+        "comment": 17,
+        "blank": 31,
+        "top_languages": {
+          "Python": 311
+        }
+      },
+      "subprojects/piece-recognition": {
+        "files": 3,
+        "code": 293,
+        "comment": 0,
+        "blank": 55,
+        "top_languages": {
+          "Markdown": 293
+        }
+      },
+      "subprojects/ik-teaches-vla": {
+        "files": 2,
+        "code": 199,
+        "comment": 0,
+        "blank": 61,
+        "top_languages": {
+          "Markdown": 199
+        }
+      },
+      "docs/act_teleop": {
+        "files": 1,
+        "code": 180,
+        "comment": 0,
+        "blank": 44,
+        "top_languages": {
+          "Markdown": 180
+        }
+      },
+      "src/game": {
+        "files": 3,
+        "code": 179,
+        "comment": 28,
+        "blank": 44,
+        "top_languages": {
+          "Python": 179
+        }
+      },
+      "tools/ci": {
+        "files": 2,
+        "code": 155,
+        "comment": 59,
+        "blank": 46,
+        "top_languages": {
+          "Python": 153,
+          "Bourne Shell": 2
+        }
+      },
+      "night_1208/docs": {
+        "files": 2,
+        "code": 150,
+        "comment": 0,
+        "blank": 36,
+        "top_languages": {
+          "Markdown": 150
+        }
+      },
+      "src/eval": {
+        "files": 1,
+        "code": 68,
+        "comment": 9,
+        "blank": 6,
+        "top_languages": {
+          "Python": 68
+        }
+      },
+      "subprojects/knocked-piece-recovery": {
+        "files": 1,
+        "code": 54,
+        "comment": 0,
+        "blank": 15,
+        "top_languages": {
+          "Markdown": 54
+        }
+      },
+      "docs/setadapt": {
+        "files": 1,
+        "code": 38,
+        "comment": 0,
+        "blank": 15,
+        "top_languages": {
+          "Markdown": 38
+        }
+      },
+      ".github/actions": {
+        "files": 1,
+        "code": 34,
+        "comment": 3,
+        "blank": 0,
+        "top_languages": {
+          "YAML": 34
+        }
+      },
+      "docs/simul_render": {
+        "files": 1,
+        "code": 9,
+        "comment": 0,
+        "blank": 3,
+        "top_languages": {
+          "Markdown": 9
+        }
+      },
+      "calib/lerobot": {
+        "files": 1,
+        "code": 8,
+        "comment": 0,
+        "blank": 3,
+        "top_languages": {
+          "Markdown": 8
+        }
+      }
+    }
+  },
+  "tests": {
+    "test_files": {
+      "value": 249,
+      "how": "py files named test_*.py or *_test.py anywhere, or under tests/"
+    },
+    "test_functions": {
+      "value": 1250,
+      "how": "regex ^\\s*(async )?def test_ over all .py files counted by cloc (incl. methods in test classes)"
+    },
+    "test_functions_in_test_files": 1249,
+    "test_files_by_folder": {
+      "ik_chess": 184,
+      "tests": 53,
+      "src": 7,
+      "tools": 1,
+      "night_1208": 2,
+      "calib": 2
+    },
+    "ci_workflow_files": {
+      "value": 6,
+      "how": ".github/workflows/*.yml on main",
+      "files": [
+        "beads.yml",
+        "ci-run.yml",
+        "heavy.yml",
+        "jitter.yml",
+        "slow.yml",
+        "tests.yml"
+      ]
+    },
+    "ci_folder_files": {
+      "value": 53,
+      "how": "files under ci/ (test-selection manifests and helper scripts)"
+    }
+  },
+  "actions": {
+    "total_runs": 3797,
+    "workflows": 8,
+    "per_workflow": {
+      "beads.yml": {
+        "name": "beads",
+        "state": "active",
+        "runs": 2096
+      },
+      "ci-run.yml": {
+        "name": "ci-run",
+        "state": "active",
+        "runs": 502
+      },
+      "heavy.yml": {
+        "name": "heavy",
+        "state": "active",
+        "runs": 524
+      },
+      "jitter.yml": {
+        "name": "jitter",
+        "state": "active",
+        "runs": 6
+      },
+      "profile-temp.yml": {
+        "name": "profile-temp",
+        "state": "active",
+        "runs": 11
+      },
+      "run.yml": {
+        "name": "run",
+        "state": "active",
+        "runs": 9
+      },
+      "slow.yml": {
+        "name": "slow",
+        "state": "active",
+        "runs": 168
+      },
+      "tests.yml": {
+        "name": "tests",
+        "state": "active",
+        "runs": 481
+      }
+    },
+    "how": "GET repos/flhkl1/chess-bot/actions/runs?per_page=1 and .../workflows/<id>/runs?per_page=1, field total_count"
+  },
+  "beads": {
+    "total": 747,
+    "by_status": {
+      "closed": 437,
+      "in_progress": 115,
+      "deferred": 18,
+      "blocked": 38,
+      "open": 139
+    },
+    "closed": 437,
+    "not_closed": 310,
+    "how": "bd --readonly --sandbox list --all --limit 0 --json in a local chess-bot checkout (read-only). `bd stats` reports open=139, in_progress=115, blocked=5 (dependency-blocked), closed=437, deferred=18, total=747."
+  },
+  "weekly_csv": {
+    "weeks": 7,
+    "how": "commits by committedDate on main, PRs by mergedAt, issues by createdAt; weeks start Monday, America/Los_Angeles"
+  }
+}
