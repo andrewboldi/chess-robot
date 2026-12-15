@@ -59,6 +59,21 @@
 
 <p>The obstacle was not choosing moves. Stockfish does that in a second. The obstacle was knowing where the gripper is. On our printed arm, the arm’s own kinematic model puts the gripper 3 to 50&nbsp;mm from where it really is, while a grasp tolerates about 2–3&nbsp;mm. So we built the system around one measurement: at every grasp and release, a camera on the wrist looks at the board’s own corners and computes where the gripper is from that view alone. Because the camera and the jaws share one rigid body, the errors in the joints drop out.</p>
 
+<p>The closest project we know, Kripner’s SO-101 chess robot,<label class="snref" aria-hidden="true"></label><span class="sn">M. Kripner, “Playing Chess with an SO-101 Robot Arm,” blog post, 2026, <a href="https://kripner.com/posts/chess-robot/">kripner.com/posts/chess-robot</a>; and M. Kripner and M. Straka, “VLA Adaptation with Real and Simulated Data: A Case Study on Robotic Chess,” CoRL 2026 workshop.</span> keeps its board in one fixed place, sees only which squares hold a white or a black piece, and leaves picking and placing to a learned policy trained on demonstrations that a person gave by remote control. The vision in our robot is what is new:</p>
+
+<table class="facts" aria-label="What our cameras do, compared with Kripner's SO-101 chess robot">
+  <caption>Compared with Kripner’s SO-101 chess robot.</caption>
+  <thead><tr><th></th><th>Kripner’s robot</th><th>Ours</th></tr></thead>
+  <tbody>
+    <tr><td>The board</td><td>fixed in place; squares hard-coded</td><td>found by the cameras in every frame, so it can move</td></tr>
+    <tr><td>The pieces</td><td>each square read as empty, white or black</td><td>every piece named, and the base of each located</td></tr>
+    <tr><td>Picking and placing</td><td>a learned policy, trained on human demonstrations</td><td>a closed loop: the wrist camera measures the gripper against the board’s grid at each grasp and release, and the arm corrects; no demonstrations</td></tr>
+    <tr><td>Training data</td><td>demonstrations on one board and set</td><td>board corners from 13,551 web photos of boards; pieces from renders of 1,358 web piece models and 7,218 real photos</td></tr>
+  </tbody>
+</table>
+
+<p>Because the board and piece models were trained on many boards and piece sets, the robot is not tied to ours. We have not shown that yet, though: both games used one board and one set.</p>
+
 <p>This page is a companion to the paper, for a computer vision course, so most of it is about seeing: finding the board, reading the pieces and the person’s move, and measuring the gripper with its own camera. It shows the real data behind each step, and lets you replay the mating move, step through both games and take a servo command apart byte by byte.<label class="snref" aria-hidden="true"></label><span class="sn">Every number on this page carries its status, as in the paper. <span class="tag r">real</span> was measured on the real arm or comes from real data. <span class="tag s">sim</span> comes from simulation. <span class="tag d">design</span> is an analysis or calculation of a design. Where a number comes from a log, the note beside it says which.</span></p>
 
 <table class="facts" aria-label="The 10 December games">
