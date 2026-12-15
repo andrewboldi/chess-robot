@@ -179,11 +179,11 @@ async function build() {
     dot.position.set(tc[0] / 1000, tc[2] / 1000 - 0.0268, -tc[1] / 1000);
   }
   // view: drag to orbit around the board
-  let az = 0.78, el = 0.42, zoom = 1;
-  const target = new THREE.Vector3(0.0, 0.11, -0.17);
+  let az = -0.38, el = 0.55, zoom = 1;
+  const target = new THREE.Vector3(0.0, 0.14, -0.2);
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false);
-    const span = 0.30 / zoom, asp = w / h; cam.left = -span * asp; cam.right = span * asp; cam.top = span; cam.bottom = -span; cam.updateProjectionMatrix();
+    const span = 0.31 / zoom, asp = w / h; cam.left = -span * asp; cam.right = span * asp; cam.top = span; cam.bottom = -span; cam.updateProjectionMatrix();
   }
   function render() {
     cam.position.set(target.x + Math.sin(az) * Math.cos(el), target.y + Math.sin(el), target.z + Math.cos(az) * Math.cos(el)); cam.lookAt(target);
