@@ -83,6 +83,7 @@ function resize() {
   if (composer) { composer.setPixelRatio(dpr); composer.setSize(w, h); }
 }
 addEventListener('resize', resize); resize();
+const navEl = document.querySelector('.nav'); const navUpd = () => navEl.classList.toggle('scrolled', scrollY > innerHeight * .5); addEventListener('scroll', navUpd, { passive: true }); navUpd();
 
 /* ---------- board frame (metres). x: a->h files, z: toward rank 1 (the human), y: up. top of board = y 0 ---------- */
 const SQ = .042, N = 8, HALF = SQ * N / 2;
@@ -258,13 +259,19 @@ const trail = (() => {
 function applyMove(p) {
   const t = timeAt(p), q = sampleQ(t); setPose(q);
   const tc = sampleTcp(t); // board-frame mm
-  // queen follows the jaws between grasp and release
-  const held = t >= ev.grasp && t <= ev.release + .2;
-  const target = sqPos(7, 1), start = pieces.c7.userData.rest;
-  if (t < ev.grasp) queen.position.copy(start);
-  else if (t <= ev.release) queen.position.set(tc[0] / 1000, Math.max(0, tc[2] / 1000 - qy0), -tc[1] / 1000);
-  else { const a = Math.min(1, (t - ev.release) / .5); queen.position.set(target.x, (tc[2] / 1000 - qy0) * (1 - a) * (t < ev.release + .5 ? 1 : 0), target.z); const hp = sqPos(7, 1); queen.position.x = hp.x; queen.position.z = hp.z; if (t > ev.release + .5) queen.position.y = 0; }
-  if (t > ev.release) { const hp = sqPos(7, 1); queen.position.x += (hp.x - queen.position.x); }
+  // queen rides in the gripper from the logged grasp to the logged release, then settles onto h2
+  const h2 = sqPos(7, 1);
+  if (t < ev.grasp) queen.position.copy(pieces.c7.userData.rest);
+  else if (t <= ev.release) { // the closing jaws centre the piece: ease from its resting spot into the gripper over 0.5 s
+    const g0 = sampleTcp(ev.grasp), a = Math.min(1, (t - ev.grasp) / .5), e = a * a * (3 - 2 * a), rs = pieces.c7.userData.rest;
+    const ox = (rs.x - g0[0] / 1000) * (1 - e), oz = (rs.z + g0[1] / 1000) * (1 - e);
+    queen.position.set(tc[0] / 1000 + ox, Math.max(0, tc[2] / 1000 - qy0), -tc[1] / 1000 + oz);
+  }
+  else {
+    const r = sampleTcp(ev.release), a = Math.min(1, (t - ev.release) / .4), e = a * a * (3 - 2 * a);
+    queen.position.set(r[0] / 1000 + (h2.x - r[0] / 1000) * e, Math.max(0, r[2] / 1000 - qy0) * (1 - e), -r[1] / 1000 + (h2.z + r[1] / 1000) * e);
+  }
+  const held = t >= ev.grasp && t <= ev.release;
   // the logged placement is a few mm off-centre: show the queen on the square once released
   const mated = t >= ev.release + 1;
   mateEl.classList.toggle('on', mated && p < .985);
@@ -390,4 +397,4 @@ function frame() {
   if (frames === 90) { const avg = acc / frames; if (avg > .034 && dpr > 1) { dpr = Math.max(1, dpr - .5); renderer.setPixelRatio(dpr); resize(); } else if (avg > .034 && composer && !mobile) { composer = null; } frames = 0; acc = 0; }
 }
 requestAnimationFrame(() => { document.body.classList.add('ready'); frame(); });
-window.__site = { renderer, scene, camera };
+window.__site = { renderer, scene, camera, queen, tcpMark, timeAt, pieces, ev: motion.events };

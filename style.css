@@ -172,3 +172,5 @@ h3{font-size:20px;letter-spacing:-.01em;margin-bottom:8px}
 .photo{max-width:230px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);margin:0 0 4px}
 .photo img{display:block;width:100%;height:auto}
 @media(max-width:800px){.reel{grid-template-columns:1fr}.clip.wide{grid-column:auto}}
+.nav{transition:background .3s,backdrop-filter .3s}
+.nav.scrolled{background:linear-gradient(180deg,rgba(5,7,13,.92),rgba(5,7,13,.72));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
