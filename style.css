@@ -295,3 +295,36 @@ svg text { font-family: var(--mono); }
   .mate-3d, #mate-canvas { min-height: 300px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* the four steps, under the lead */
+.steps { list-style: none; margin: 2.2em 0 2.4em; padding: 0; border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); counter-reset: st; }
+.steps li { display: grid; grid-template-columns: 112px 1fr 52px; gap: 0 18px; padding: 11px 0 12px; border-bottom: 1px solid var(--hair);
+  font-size: 16.5px; line-height: 1.45; counter-increment: st; }
+.steps li:last-child { border-bottom: 0; }
+.steps a { text-decoration: none; }
+.steps .st { font: 400 21px/1.2 var(--serif); font-variation-settings: "opsz" 30; }
+.steps .st::before { content: counter(st) "  "; font: 400 12px/1 var(--mono); color: var(--ink3); white-space: pre; }
+.steps a:hover .st { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.steps .ss { font: 400 12px/1.9 var(--mono); color: var(--ink3); text-align: right; }
+
+/* figures 5 and 8: readers on the exact-board curve; the wrist looks */
+#exact-plot svg, #looks-plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+#exact-plot { max-width: 720px; }
+#exact-plot .dot, #looks-plot .dot { cursor: pointer; }
+.looks { display: grid; grid-template-columns: 560px 1fr; gap: 32px; align-items: start; }
+@media (max-width: 1260px) { .looks { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .steps li { grid-template-columns: 1fr; }
+  .steps .ss { text-align: left; }
+}
+
+/* the code section */
+#weekly-plot svg { display: block; width: 100%; height: auto; }
+#weekly-plot .wk { cursor: pointer; }
+.tree { margin: 1.2em 0 0; border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.tree dt { padding: 10px 0 2px; border-top: 1px solid var(--hair); }
+.tree dt:first-child { border-top: 0; }
+.tree dt code { background: none; padding: 0; font-size: 13.5px; }
+.tree dd { margin: 0; padding: 0 0 10px; font-size: 16px; line-height: 1.45; color: var(--ink); }
+.tree .loc { float: right; margin: -24px 0 0 12px; font: 400 12.5px/1.4 var(--mono); color: var(--ink2); font-variant-numeric: tabular-nums; }
+.tree dd i { font-style: normal; font: 400 11px/1 var(--mono); color: var(--ink3); margin-left: 6px; text-transform: lowercase; }

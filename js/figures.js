@@ -484,3 +484,125 @@ function drawBoard(host, fen, opt = {}) {
   });
   console.assert(chk === 0x67 && bytes.length === 26, 'packet check');
 }
+
+/* ---------- Figure 5: squares against exact boards ---------- */
+{
+  const host = $('#exact-plot'), out = $('#exact-readout'), R = F.exact.rows;
+  const W = 640, H = 300, l = 52, r = 20, t = 14, b = 42;
+  const lx0 = Math.log10(0.01), lx1 = Math.log10(10);           // square error, percent, log scale
+  const X = e => l + (Math.log10(e) - lx0) / (lx1 - lx0) * (W - l - r), Y = v => t + (1 - v / 100) * (H - t - b);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Exact boards against square error, with the curve (1 − ε)^64 and seven readers' }, host);
+  [0.01, 0.1, 1, 10].forEach(e => {
+    el('line', { x1: X(e), x2: X(e), y1: t, y2: H - b, stroke: C.hair }, svg);
+    txt(svg, X(e), H - b + 15, `${e}%`, { 'text-anchor': 'middle', 'font-size': 10.5, fill: C.ink3 });
+  });
+  [0, 25, 50, 75, 100].forEach(v => {
+    el('line', { x1: l, x2: W - r, y1: Y(v), y2: Y(v), stroke: v ? C.hair : C.rule }, svg);
+    txt(svg, l - 7, Y(v) + 3.5, `${v}%`, { 'text-anchor': 'end', 'font-size': 10.5, fill: C.ink3 });
+  });
+  txt(svg, (l + W - r) / 2, H - 6, 'squares read wrong, ε (log scale)', { 'text-anchor': 'middle', 'font-size': 11, fill: C.ink2 });
+  txt(svg, 12, t + (H - t - b) / 2, 'boards read exactly', { 'text-anchor': 'middle', 'font-size': 11, fill: C.ink2, transform: `rotate(-90 12 ${t + (H - t - b) / 2})` });
+  const pts = []; for (let i = 0; i <= 120; i++) { const e = 10 ** (lx0 + (lx1 - lx0) * i / 120); pts.push(`${X(e).toFixed(1)},${Y(100 * (1 - e / 100) ** 64).toFixed(1)}`); }
+  el('polyline', { points: pts.join(' '), fill: 'none', stroke: C.ink, 'stroke-width': 1.3 }, svg);
+  // 99% of boards needs eps <= 0.016%
+  el('line', { x1: X(0.0157), x2: X(0.0157), y1: Y(99), y2: H - b, stroke: C.ink3, 'stroke-dasharray': '3 3' }, svg);
+  txt(svg, X(0.0157) + 6, Y(78), '99% of boards', { 'font-size': 10.5, fill: C.ink2 });
+  txt(svg, X(0.0157) + 6, Y(78) + 13, 'needs ε ≤ 0.016%', { 'font-size': 10.5, fill: C.ink2 });
+  el('circle', { cx: X(1), cy: Y(100 * 0.99 ** 64), r: 3, fill: C.paper, stroke: C.ink, 'stroke-width': 1.2 }, svg);
+  txt(svg, X(1) - 8, Y(100 * 0.99 ** 64) + 4, '99% of squares → 53% of boards', { 'font-size': 10.5, fill: C.ink2, 'text-anchor': 'end' });
+  const cross = el('g', { opacity: 0 }, svg);
+  const cl = el('line', { y1: t, y2: H - b, stroke: C.ink3, 'stroke-width': 0.8 }, cross), cd = el('circle', { r: 3.5, fill: 'none', stroke: C.ink, 'stroke-width': 1.2 }, cross);
+  const col = { render: C.sim, real: C.real, unseen: C.ink };
+  const dots = R.map(p => {
+    const e = 100 - p.sq;
+    const d = el('circle', { class: 'dot', cx: X(e), cy: Y(p.ex), r: 5.5, fill: col[p.k], stroke: C.paper, 'stroke-width': 1.2, tabindex: 0 }, svg);
+    const show = ev => {
+      if (ev) ev.stopPropagation();
+      dots.forEach(o => o.setAttribute('r', o === d ? 7.5 : 5.5)); cross.setAttribute('opacity', 0);
+      out.innerHTML = `<b>${p.l}</b>: ${fmt(p.sq)}% of squares, <b>${fmt(p.ex)}% of boards</b> exactly right. Independent errors would predict ${fmt(100 * (p.sq / 100) ** 64)}%.`;
+    };
+    d.addEventListener('mouseenter', show); d.addEventListener('focus', show);
+    return d;
+  });
+  const hit = el('rect', { x: l, y: t, width: W - l - r, height: H - t - b, fill: 'transparent' }, svg);
+  svg.insertBefore(hit, dots[0]);
+  hit.addEventListener('mousemove', ev => {
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const e = 10 ** (lx0 + (q.x - l) / (W - l - r) * (lx1 - lx0)), v = 100 * (1 - e / 100) ** 64;
+    cl.setAttribute('x1', X(e)); cl.setAttribute('x2', X(e)); cd.setAttribute('cx', X(e)); cd.setAttribute('cy', Y(v)); cross.setAttribute('opacity', 1);
+    dots.forEach(o => o.setAttribute('r', 5.5));
+    out.innerHTML = `ε = ${e < 0.1 ? e.toFixed(3) : e < 1 ? e.toFixed(2) : e.toFixed(1)}% of squares wrong (${(100 - e).toFixed(e < 0.1 ? 3 : 2)}% right) → <b>${fmt(v)}% of boards</b> exactly right, if errors were independent.`;
+  });
+  hit.addEventListener('mouseleave', () => cross.setAttribute('opacity', 0));
+}
+
+/* ---------- Figure 8: every wrist look of 10 December ---------- */
+fetch('data/looks.json').then(r => r.json()).then(LK => {
+  const host = $('#looks-plot'), out = $('#looks-readout'), stats = $('#looks-stats');
+  const MODES = { lattice: ['lattice search', C.loop], track: ['tracked prediction', '#2a7f7a'], prior: ['tied to the prediction', '#b07a12'] };
+  const L = LK.looks.filter(x => x.m === null || MODES[x.m]);
+  const W = 560, H = 330, l = 48, r = 14, t = 12, b = 40;
+  const X = n => l + n / 40 * (W - l - r), Y = z => t + (1 - (z - 40) / 140) * (H - t - b);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Scatter of 440 wrist looks: corners used against camera height, by solver' }, host);
+  for (let n = 0; n <= 40; n += 10) { el('line', { x1: X(n), x2: X(n), y1: t, y2: H - b, stroke: C.hair }, svg); txt(svg, X(n), H - b + 15, n, { 'text-anchor': 'middle', 'font-size': 10.5, fill: C.ink3 }); }
+  for (let z = 40; z <= 180; z += 20) { el('line', { x1: l, x2: W - r, y1: Y(z), y2: Y(z), stroke: C.hair }, svg); txt(svg, l - 7, Y(z) + 3.5, z, { 'text-anchor': 'end', 'font-size': 10.5, fill: C.ink3 }); }
+  [[3, 'tied fit ≥ 3', 0], [6, 'free fit ≥ 6', 13]].forEach(([n, s, dy]) => {
+    el('line', { x1: X(n), x2: X(n), y1: t, y2: H - b, stroke: C.ink2, 'stroke-dasharray': '4 3', 'stroke-width': 0.9 }, svg);
+    txt(svg, X(n) + 4, t + 10 + dy, s, { 'font-size': 10, fill: C.ink2 });
+  });
+  txt(svg, (l + W - r) / 2, H - 6, 'board corners used (found, for looks without a pose)', { 'text-anchor': 'middle', 'font-size': 11, fill: C.ink2 });
+  txt(svg, 12, t + (H - t - b) / 2, 'camera height above the board (mm)', { 'text-anchor': 'middle', 'font-size': 11, fill: C.ink2, transform: `rotate(-90 12 ${t + (H - t - b) / 2})` });
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const RUNGAME = Object.fromEntries(D.runs.map(x => [x.run, x.game]));
+  const dots = L.map(p => {
+    const jx = (rnd() - 0.5) * 0.7, none = p.m === null;
+    const d = el('circle', { class: 'dot', cx: X(p.n + jx), cy: Y(p.z), r: 3.4, tabindex: 0,
+      fill: none ? 'none' : MODES[p.m][1], 'fill-opacity': 0.8, stroke: none ? C.ink : C.paper, 'stroke-width': none ? 1.1 : 0.6 }, svg);
+    const show = () => {
+      dots.forEach(o => o.setAttribute('r', o === d ? 6 : 3.4));
+      out.innerHTML = `<b>Run ${p.r}</b> (game ${RUNGAME[p.r]}), look <code>${p.tag}</code> at the point over <b>${p.sq}</b>. ` + (none
+        ? `No pose: the detector found ${p.n} corner${p.n === 1 ? '' : 's'}; the arm put the camera ${fmt(p.z, 0)} mm above the board.`
+        : `${MODES[p.m][0]}: ${p.n} corners, camera ${fmt(p.z, 0)} mm above the board; reprojection ${fmt(p.px, 2)} px RMS; the three frames agreed to ${fmt(p.s, 2)} mm.`);
+    };
+    d.addEventListener('mouseenter', show); d.addEventListener('focus', show);
+    return d;
+  });
+  let sel = '';
+  function update() {
+    const S2 = L.filter(p => !sel || (sel === 'none' ? p.m === null : p.m === sel));
+    L.forEach((p, i) => { dots[i].style.opacity = !sel || S2.includes(p) ? 1 : 0.08; });
+    const ws = S2.filter(p => p.m !== null);
+    const rows = [['looks', S2.length], ['median corners', median(S2.map(p => p.n))], ['median height', `${fmt(median(S2.map(p => p.z)), 0)} mm`]];
+    if (ws.length) rows.push(['median frame agreement', `${fmt(median(ws.map(p => p.s)), 2)} mm`]);
+    if (!sel) rows.push(['with a pose', `${L.filter(p => p.m !== null).length + 3} of ${LK.looks.length}`], ['by rarer solvers (not drawn)', 3]);
+    stats.innerHTML = rows.map(([a, b2]) => `<dt>${a}</dt><dd>${b2}</dd>`).join('');
+  }
+  $$('#fig-looks .fig-ctl button').forEach(bt => bt.addEventListener('click', () => {
+    sel = bt.dataset.m; $$('#fig-looks .fig-ctl button').forEach(x => x.classList.toggle('on', x === bt)); update();
+  }));
+  update();
+});
+
+/* ---------- Figure 20: the repository by week ---------- */
+{
+  const host = $('#weekly-plot'), out = $('#weekly-readout'), R = F.weekly.rows;
+  const W = 640, H = 210, l = 44, r = 10, t = 12, b = 34, bw = (W - l - r) / R.length;
+  const Y = v => t + (1 - v / 1400) * (H - t - b);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Commits on main per week, 2 November to 14 December 2026' }, host);
+  [0, 500, 1000].forEach(v => { el('line', { x1: l, x2: W - r, y1: Y(v), y2: Y(v), stroke: v ? C.hair : C.ink }, svg); txt(svg, l - 7, Y(v) + 3.5, v.toLocaleString('en-US'), { 'text-anchor': 'end', 'font-size': 10.5, fill: C.ink3 }); });
+  const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const lab = w => { const [, m, d] = w.split('-'); return `${M[+m - 1]} ${+d}`; };
+  const bars = R.map((w, i) => {
+    const x = l + i * bw + bw * 0.18, g = el('g', { tabindex: 0, class: 'wk' }, svg);
+    el('rect', { x: l + i * bw, y: t, width: bw, height: H - t - b, fill: 'transparent' }, g);
+    const rc = el('rect', { x, y: Y(w.c), width: bw * 0.64, height: Y(0) - Y(w.c), fill: C.ink }, g);
+    txt(g, x + bw * 0.32, Y(w.c) - 5, w.c.toLocaleString('en-US'), { 'text-anchor': 'middle', 'font-size': 10.5, fill: C.ink2 });
+    txt(g, l + i * bw + bw / 2, H - b + 15, lab(w.w), { 'text-anchor': 'middle', 'font-size': 10.5, fill: C.ink3 });
+    const show = () => { bars.forEach(o => o.setAttribute('fill', o === rc ? C.loop : C.ink));
+      out.innerHTML = `<b>Week of ${lab(w.w)}</b>: ${w.c.toLocaleString('en-US')} commits on main, ${w.p} pull requests merged, ${w.i} issues opened.`; };
+    g.addEventListener('mouseenter', show); g.addEventListener('focus', show);
+    return rc;
+  });
+  txt(svg, (l + W - r) / 2, H - 4, 'week starting', { 'text-anchor': 'middle', 'font-size': 11, fill: C.ink2 });
+}

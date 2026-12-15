@@ -20,7 +20,7 @@
   <div class="bar-in">
     <a class="home" href="#top">Chess on a real board</a>
     <nav aria-label="Links">
-      <a class="paper-link" href="paper.pdf">Paper</a>
+      <a class="paper-link" href="paper.pdf">Paper (PDF)</a>
       <a href="https://github.com/flhkl1/chess-bot">Code</a>
       <a href="#video">Video</a>
     </nav>
@@ -59,7 +59,7 @@
 
 <p>The obstacle was not choosing moves. Stockfish does that in a second. The obstacle was knowing where the gripper is. On our printed arm, the arm’s own kinematic model puts the gripper 3 to 50&nbsp;mm from where it really is, while a grasp tolerates about 2–3&nbsp;mm. So we built the system around one measurement: at every grasp and release, a camera on the wrist looks at the board’s own corners and computes where the gripper is from that view alone. Because the camera and the jaws share one rigid body, the errors in the joints drop out.</p>
 
-<p>This page is a companion to the paper. It follows the paper’s argument, shows the real data behind it, and lets you replay the mating move, step through both games and take a servo command apart byte by byte.<label class="snref" aria-hidden="true"></label><span class="sn">Every number on this page carries its status, as in the paper. <span class="tag r">real</span> was measured on the real arm or comes from real data. <span class="tag s">sim</span> comes from simulation. <span class="tag d">design</span> is an analysis or calculation of a design. Where a number comes from a log, the note beside it says which.</span></p>
+<p>This page is a companion to the paper, for a computer vision course, so most of it is about seeing: finding the board, reading the pieces and the person’s move, and measuring the gripper with its own camera. It shows the real data behind each step, and lets you replay the mating move, step through both games and take a servo command apart byte by byte.<label class="snref" aria-hidden="true"></label><span class="sn">Every number on this page carries its status, as in the paper. <span class="tag r">real</span> was measured on the real arm or comes from real data. <span class="tag s">sim</span> comes from simulation. <span class="tag d">design</span> is an analysis or calculation of a design. Where a number comes from a log, the note beside it says which.</span></p>
 
 <table class="facts" aria-label="The 10 December games">
   <caption><span class="fn">Table 1</span> The 10 December games. <span class="tag r">real</span></caption>
@@ -83,6 +83,13 @@
   </div>
 </section>
 
+<ol class="steps" aria-label="The system in four steps">
+  <li><a href="#see-board"><span class="st">See</span></a><span>Two fixed cameras find the board’s grid in every frame; a keypoint model finds each piece and the point it stands on; the game logic picks the legal move that best explains the read.</span><span class="ss">§2–4</span></li>
+  <li><a href="#plan-move"><span class="st">Plan</span></a><span>Stockfish chooses the reply; a digital twin of the rig plans a collision-free path to a hover above the piece.</span><span class="ss">§8</span></li>
+  <li><a href="#plan-move"><span class="st">Move</span></a><span>Six serial-bus servos follow the plan sixty times a second.</span><span class="ss">§8</span></li>
+  <li><a href="#correct"><span class="st">Correct</span></a><span>The wrist camera finds the board’s corners, solves for its own pose and steps the jaws onto the piece; after the release it measures where the piece landed.</span><span class="ss">§5–7</span></li>
+</ol>
+
 <!-- ============================================================ -->
 <section id="registration">
 <h2><span class="sec">1</span>The hard part is registration</h2>
@@ -103,12 +110,226 @@
   <figcaption><span class="fn">Figure 2</span> Where the error is, on a log scale. Orange: open loop, the arm’s model against a measurement. Blue: with the wrist loop. The shaded band is the 2–3&nbsp;mm a grasp tolerates. Dots are medians; thick bars run to the 90th percentile or span a range; thin bars run to the maximum. The two Dec 10 placement rows are computed in your browser from the 31 placement lines of the run logs; the other rows are the paper’s Figure 2a.</figcaption>
 </figure>
 
-<p>Our thesis follows: on hardware like this, chess is first a registration problem. The robot must know where its gripper is relative to the board, to a couple of millimeters. Choosing or learning the move comes second.</p>
+<p>Our thesis follows: on hardware like this, chess is first a registration problem, and registration is a vision problem. The robot must know where the board, the pieces and its own gripper are, relative to one another, to a couple of millimeters. Choosing the move comes second. The next six sections are about seeing; the arm itself comes after.</p>
 </section>
 
 <!-- ============================================================ -->
-<section id="arm">
-<h2><span class="sec">2</span>A longer arm</h2>
+<section id="see-board">
+<h2><span class="sec">2</span>See: finding the board</h2>
+
+<p>The robot sees the game through three cameras. Two webcams are fixed: an overhead camera half a meter above the table near the robot’s base, and a diagonal camera on the far side of the board, looking down at about 47° and 38°. Their lines of sight cross at 94° over the board’s center. They see the whole board and are there to read the position and confirm the person’s move. The third rides on the gripper: a global-shutter module on a small bracket beside the fixed jaw, looking down the fingers, so the jaws appear at the bottom of every frame. It sees only a few squares, but it is the only camera that sees the gripper and the board together.<label class="snref"></label><span class="sn">A global shutter exposes all rows at once, so a frame taken while the arm still moves is blurred but not sheared, as a rolling shutter would shear it.</span></p>
+
+<figure class="wide fig">
+  <img src="img/three_cameras.webp" width="1598" height="600" loading="lazy" alt="Six frames in two rows. Top row, the arm at the hover above a pawn, seen by the overhead, diagonal and wrist cameras. Bottom row, the jaws closing on the pawn, from the same three cameras.">
+  <figcaption><span class="fn">Figure 3</span> The three cameras during one pick on the 42&nbsp;mm board, indoors, 6 December (top and bottom rows 3.5&nbsp;s apart). Top: the arm at the hover above a pawn. Bottom: the jaws closing on it. The fixed cameras see the whole board, but the arm and its cable hide the pieces it works on. The wrist camera sees a few squares, the piece and both jaws (blue and tan fingertip covers) in one frame, which is what lets it measure the gripper against the board. Note the warm light and the folding board’s hinge. <span class="tag r">real</span></figcaption>
+</figure>
+
+<p>Everything starts with the board’s grid. A chessboard is a plane with a known pattern, which makes it a calibration target that is always on the table. A board point <m>\mathbf{x}_i=(X_i,Y_i)</m> in millimeters and its pixel <m>\mathbf{u}_i</m> are related by a homography, <m>\tilde{\mathbf{u}}_i \simeq H\tilde{\mathbf{x}}_i</m>. Each correspondence gives two equations linear in the nine entries <m>\mathbf{h}</m> of <m>H</m>, the direct linear transform:</p>
+
+<mm>\begin{pmatrix} \mathbf{0}^\top & -\tilde{\mathbf{x}}_i^\top & v_i\,\tilde{\mathbf{x}}_i^\top\\ \tilde{\mathbf{x}}_i^\top & \mathbf{0}^\top & -u_i\,\tilde{\mathbf{x}}_i^\top \end{pmatrix}\mathbf{h} = \mathbf{0}.</mm>
+
+<p>Corner detectors make gross mistakes: a piece’s edge, a shadow or the hinge of a folding board can look like a corner. RANSAC fits <m>H</m> to many four-point samples and keeps the one most points agree with. If a fraction <m>w</m> of the corners are right, reaching one all-correct sample with probability <m>p</m> takes</p>
+
+<mm>N = \frac{\log(1-p)}{\log\!\left(1-w^{4}\right)}</mm>
+
+<p>samples: 9 for <m>w=0.8</m>, 72 for <m>w=0.5</m> and 1,177 for <m>w=0.25</m>, at <m>p=0.99</m>. <span class="tag d">design</span> A real frame is worse. Our lattice finder keeps up to 700 raw candidates for a board’s 49 inner corners, so <m>w</m> can be as low as 0.07, and an unstructured RANSAC would need about 190,000 samples. That is why the finder first grows a lattice from the best-connected corner and only then fits, three times over, each time keeping the candidates within 0.12 of a square of a lattice node. With the camera’s intrinsics <m>K</m> known, the homography also contains the camera’s pose, <m>[\mathbf{r}_1\;\mathbf{r}_2\;\mathbf{t}]=\mu K^{-1}H</m>, which starts a Levenberg–Marquardt fit of the reprojection error, the perspective-<m>n</m>-point problem:</p>
+
+<mm>\hat T_{cb} = \arg\min_{T}\sum_{i=1}^{n}\bigl\lVert \mathbf{u}_i - \pi\bigl(K\,[R\mid\mathbf{t}]\,\tilde{\mathbf{X}}_i\bigr)\bigr\rVert^2 .</mm>
+
+<h3>How precise must the corners be?</h3>
+
+<p>A stress test answers this. We moved each of the four true corners of every test photo of the ChessReD2K dataset by a distance <m>d</m> in a random direction and read the boards again with the same square classifier. It read 92.8% of boards exactly at <m>d=0</m>, 90.1% at a tenth of a square, 19.6% at a quarter and 0.3% at half a square. <span class="tag r">real</span> The classifier tolerates about a tenth of a square, 4&nbsp;mm on our board, and then falls off a cliff, because the crops of a whole row of squares slide onto their neighbors together. The plain detector we started with was off by a median of 0.23 square.</p>
+
+<h3>Three corner finders</h3>
+
+<p>We built three, each for a harder kind of image. The <em>classical finder</em> runs OpenCV’s checkerboard detector on the full <m>7\times7</m> grid of inner corners and on sub-grids down to <m>3\times3</m>, scores each hypothesis by the light–dark saddle pattern at its corners, and refines them to sub-pixel precision. The <em>lattice finder</em> was written for frames with pieces, an arm and a cable in view: it finds X-corners as saddle points of the image’s Hessian at a scale of 2&nbsp;px, fits a lattice to them with RANSAC, and reports its failures by name (too few corners, low contrast, too few clear squares, position ambiguous). The <em>corner model</em>, by Dianyuan Zou, is a network: a YOLO11s backbone with a decoder that predicts, for every cell of a coarse grid, the probability that a board corner lies in it and the corner’s sub-pixel offset, 5.97&nbsp;M parameters in all. It was trained on renders, 13,551 web photos and 218 wrist-camera frames labeled by the lattice finder. At a tolerance of 3&nbsp;px its corner F1 score is 0.95 on held-out real photos, against 0.89 for the classical finder. <span class="tag r">real</span> On 10 December the lattice finder read the board for the fixed cameras and the corner model ran in the wrist loop.</p>
+
+<p>The median is not what matters most. In the digital twin we moved the board by up to 40&nbsp;mm and 20° between trials: the detected center was off by a median of 0.7&nbsp;mm, and a scripted pick-and-place succeeded on 80% of trials from the detected pose, against 0% from the board’s nominal pose. <span class="tag s">sim</span> But a separate grid of 200 trials had two wrong detections, one 154&nbsp;mm off. A board found in the wrong place with confidence sends the arm to the wrong square, which is why the wrist loop checks every board pose against the arm’s own estimate before using it (Section 5).</p>
+
+<figure class="wide fig">
+  <img src="img/fixed_corners.webp" width="1491" height="551" loading="lazy" alt="Two crops of the board from the overhead and diagonal cameras, with green dots on the inner corners used and red dots on the row along the hinge.">
+  <figcaption><span class="fn">Figure 4</span> The board as the fixed cameras’ calibration target, indoors, 5–7 December. Left: overhead camera. Right: diagonal camera. Green: the 42 inner corners that passed every test and entered PnP. Red: the row along the folding board’s hinge, dropped because the two halves of the board do not lie in one plane. PnP fits the rest to 0.58&nbsp;px RMS (overhead) and 0.60&nbsp;px (diagonal). Note the pawn and the cables, clutter every board finder must ignore. <span class="tag r">real</span></figcaption>
+</figure>
+
+<p>The board reader that confirmed the person’s moves uses the homography in its plainest form and never stores a camera pose. For every frame it finds the lattice, solves for the homography from the four outer corners, and maps each piece’s base through <m>H^{-1}</m> to a square. A camera bumped between moves still reads the board. The lattice does not say which corner is a1, so the reader tries the four rotations and keeps the one whose pieces best agree with the game’s position. On 8 December it sorted the corners the wrong way around the board: every candidate naming was a mirror image, a and h swapped, and no rotation undoes a reflection.<label class="snref"></label><span class="sn">Sorting by decreasing angle, with the image’s <m>y</m> axis pointing down, fixed it.</span> And when the finder fails there is no homography at all, which on 10 December is how a move nobody played came to be confirmed (Section 4).</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="see-pieces">
+<h2><span class="sec">3</span>See: reading the pieces</h2>
+
+<p>Given an image and the board’s pose, a board reader names the content of each of the 64 squares: empty, or one of six piece types in one of two colors. Two measures matter, the share of squares read right and the share of boards read entirely right. They differ more than intuition suggests. If each square is wrong independently with probability <m>\varepsilon</m>, a board is exact with probability</p>
+
+<mm>(1-\varepsilon)^{64}\approx e^{-64\varepsilon},</mm>
+
+<p>so 99% of squares gives only 53% of boards, and 99% of boards needs <m>\varepsilon\le1.6\times10^{-4}</m>. Figure 5 puts our readers on that curve. Point at the curve or a reader.</p>
+
+<figure class="wide fig" id="fig-exact">
+  <div id="exact-plot"></div>
+  <p class="readout" id="exact-readout" aria-live="polite">Point at the curve or at a reader.</p>
+  <figcaption><span class="fn">Figure 5</span> Squares read right against boards read entirely right, on real test photos. The curve is <m>(1-\varepsilon)^{64}</m>. Purple: ResNet-18 square classifiers trained only on renders. Green: the same model trained on 1,442 real photos. Ink: our best reader on piece sets it never saw in training. Readers sit above the curve because real errors cluster in hard photos, which leaves more boards untouched. Rows of the paper’s rendered-versus-real table. <span class="tag r">real</span></figcaption>
+</figure>
+
+<p><b>Rendered data, and why we dropped it.</b> The first plan was to render as many training images as we liked. A Blender renderer placed pieces from real games on a board under random lighting, with three kinds of piece meshes: procedural lathe shapes, free Creative Commons Staunton meshes, and meshes reconstructed from photos by TripoSR. Every rendered variant reached 92–97% of squares and almost no exact boards; the same model trained on 1,442 real photos read 79–91% of boards exactly. Reconstructing meshes from photos gained nothing over the free meshes. Andrew stopped the line of work: “We want real photos (not crazy synthetic 3d models) from all sorts of different angles.”<label class="snref"></label><span class="sn">14 November. Real game videos were then labeled with their game records: the record’s moves are aligned to the frames by a Viterbi search, and a frame is kept only if the implied position and a reader’s occupancy map agree on at least 62 of 64 squares. Of 120 accepted frames checked by eye, 116 were clean. The combined training set holds 26,445 boards.</span></p>
+
+<p><b>The camera-angle gap.</b> Photos of chess games are taken from the side. ChessReD2K’s camera elevations have a median of 38.6°, and only 29 of its 2,078 photos are at 60° or steeper. A robot’s cameras look down from higher, and from above the tall pieces become concentric circles that differ mainly in their tops. A model trained on many piece sets read 99.06% of the squares of held-out game videos, yet called the lone king a king on only 14.0% of a robot’s overhead frames. <span class="tag r">real</span> The large DINOv2 model on the combined set brought the king back to 79.6%. No familiar-set number warned of this.</p>
+
+<p><b>PiecePose: keypoints instead of squares.</b> A square classifier names what is on a square. The robot needs more: where the piece stands, to a few millimeters, so that the gripper can center on it. Dianyuan Zou’s PiecePose answers that directly. It is a YOLO11s pose model of about 9.9&nbsp;M parameters with 12 piece classes and two keypoints per piece, the center of its base and its top. The base keypoint, mapped through <m>H^{-1}</m>, gives the piece’s position on the board without parallax, because it lies in the board’s plane.<label class="snref"></label><span class="sn">A box center or a piece’s top lies above the board’s plane, so the homography maps it to a point displaced away from the camera, often onto the next square.</span> Keypoints need labels that a game record cannot give, so PiecePose went back to renders, a deliberate exception: 23,000 Blender renders from 1,358 web piece meshes, with exact base and top points. The first-stage model then labeled 7,218 real photos, and the final model trained on both, at about three renders to one photo. It runs in about 8&nbsp;ms per board on a laptop GPU, where the DINOv2-L reader takes about 311&nbsp;ms. On 34 overhead frames of our 21 November rig it named 36 of 38 pieces right, missed none, added one false piece, and placed them with a median error of 2.1&nbsp;mm. <span class="tag r">real</span> For the wrist camera, a fine-tune added 3,000 renders of the wrist’s view of our board and set; on real wrist looks it named 25 of 25 held-out pieces right, up from 7. This fine-tune ran in every game, on the overhead camera and on the wrist.</p>
+
+<p><b>Light.</b> The training data is overwhelmingly daylight. The reader written at the rig on 8 December records two adjustments made there: the overhead camera “misses White’s light pieces in the evening light”, so its reads count at half weight on ranks 1–4, and the wooden king and queen were “read as each other all night”, so a king–queen swap costs only a tenth of another wrong type. Neither is a fix; both are ways of trusting the reader less where it is known to fail.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="see-move">
+<h2><span class="sec">4</span>See: the person’s move</h2>
+
+<p>A robot that plays a game does not need to read an arbitrary position. It knows the position <m>P</m> before the person moves, and the person’s move is one of a few dozen legal moves. So instead of trusting a read, the robot asks which candidate position explains it best. With <m>R</m> the read and <m>c(R,Q)</m> a cost of disagreement between the read and a position <m>Q</m>, the decoded move is</p>
+
+<mm>\hat m = \arg\min_{m\,\in\,\mathcal{L}(P)\,\cup\,\{\varnothing\}} c\bigl(R,\;P\cdot m\bigr),</mm>
+
+<p>where <m>\mathcal{L}(P)</m> is the set of legal moves and <m>\varnothing</m> stands for “nothing moved”. This is minimum-distance decoding with a codebook of a few dozen codewords instead of <m>13^{64}</m> possible boards. The reader no longer has to get all 64 squares right, only the few where the candidates differ. Offline, on held-out game videos, it turned a reader that got 50.6% of single frames exactly right into a move reader that was right 84.0% of the time, over 1,041 frame pairs. <span class="tag r">real</span> The rules of chess enter only here; the recognizer itself uses no knowledge of the game, so an illegal position still reads as what it is.</p>
+
+<p>On the rig the cost sums, over the squares where either the read or <m>Q</m> has a piece, 1 for a piece the read missed, the read’s confidence <m>\rho_s</m> for a piece it saw that <m>Q</m> lacks or of the wrong color, and <m>\kappa\rho_s</m> for the wrong type. If every square costs between 0 and 1, the costs on all other squares cancel and</p>
+
+<mm>\bigl|\,c(R,Q)-c(R,Q')\,\bigr| \;\le\; |D(Q,Q')| ,</mm>
+
+<p>where <m>D</m> is the set of squares on which two candidates differ, usually two. So the decoder declares a move only when it beats both “nothing moved” and the runner-up by a margin <m>\mu</m>, on three fresh reads in a row, every 2.5&nbsp;s. With <m>\mu=1.5</m>, both of a move’s squares must be read nearly right.</p>
+
+<p>On 10 December only the overhead camera read the board; the diagonal camera’s reads came back “no grid: no lattice”. With one camera the person’s d2–d4 won by 1.44 and the game waited, so the margin was lowered to 1.0. Of the 28 moves the cameras confirmed that day, one was a move the person had not made. After 19.Rad1, both cameras lost the grid for a few reads, the reads held no pieces, and the cost charged every candidate one unit per piece it contains. The only legal capture, 19.Nxf6+, then won by exactly one piece, the lowered margin. Section 10 shows what the arm did next. Two rules went in the same day: a read holding under three quarters of the pieces is skipped, and a candidate’s destination must hold a piece of the mover’s color.<label class="snref"></label><span class="sn">Illegal moves are not handled. Two detectors were tested offline: one caught 5.6% of jumps at 4.5% false alarms; the other caught about 99% of simulated illegal moves but also flagged 15% of true moves, mostly frames with a hand over the board. Neither ran in the games.</span></p>
+<figure class="fig col">
+  <img src="img/dec10_diagonal.webp" width="1600" height="900" loading="lazy" alt="The rig outdoors on a rooftop in morning light: the board on a table, the long arm parked at the right, solar panels and buildings behind.">
+  <figcaption><span class="fn">Figure 6</span> The diagonal camera’s view on the morning of 10 December, during game 1. Outdoors, the board fills about a quarter of the frame’s width, at a shallow angle against a bright sky; the long arm is parked at the right. Its reads came back without a lattice all day, so only the overhead camera read the board. Compare its view indoors in Figure 4. <span class="tag r">real</span></figcaption>
+</figure>
+</section>
+
+<!-- ============================================================ -->
+<section id="correct">
+<h2><span class="sec">5</span>Correct: the wrist camera closes the loop</h2>
+
+<p>The fixed cameras say where the pieces are; they cannot say where the jaws are to two millimeters. At the hover above a piece, the wrist camera finds the board’s inner corners and solves for its own pose in the board frame, <m>T_{bc}</m>, by PnP.<label class="snref"></label><span class="sn"><m>T_{xy}</m> is the pose of frame <m>y</m> in frame <m>x</m>: <m>b</m> board, <m>a</m> arm base, <m>c</m> camera, <m>t</m> tool center, between the jaws.</span> The gripper’s pose follows from two fixed transforms on the wrist, the camera mount <m>M</m> and the tool center <m>G</m>:</p>
+
+<mm>T_{bt} \;=\; T_{bc}\,M^{-1}\,G \qquad\text{instead of}\qquad T_{bt} \;=\; T_{ba}\,F(q+\delta)\,G .</mm>
+
+<p>Open loop, forward kinematics <m>F</m> is evaluated at the joint readings <m>q</m> and inherits the unknown joint offsets and deflections <m>\delta</m>, and any error in the base pose <m>T_{ba}</m>. The left-hand estimate contains neither. What it cannot correct is an error in <m>M</m> or <m>G</m>, which it never sees. Hold that thought; it is where the remaining error turns out to live (Sections 6 and 7).</p>
+
+<figure class="wide fig" id="fig-frames">
+  <svg id="frames-svg" viewBox="0 0 960 380" role="img" aria-labelledby="frames-title"><title id="frames-title">Side view of the arm over the board, with the transforms of the two estimates of the gripper's pose</title></svg>
+  <figcaption><span class="fn">Figure 7</span> Two ways to know where the jaws are. Open loop (orange) chains the base pose, the forward kinematics at the joint readings and the tool offset; every joint offset and every millimeter of sag lands at the jaws. The wrist loop (blue) measures the camera against the board’s corners, then applies two fixed transforms on the same rigid body. Schematic, not to scale.</figcaption>
+</figure>
+
+<h3>Which squares are these?</h3>
+
+<p>The wrist camera sees a patch of a few squares, and a checkerboard patch looks the same after a shift of two squares or a half turn. On Kripner and Straka’s public wrist frames, a pattern fit found three or more near-equal solutions in 80% of frames. The arm resolves the ambiguity: its own estimate of the camera, wrong by centimeters, is good enough to pick the right labeling. On a first look the loop solves PnP for every labeling of the visible lattice, scores each pose by its distance from the arm’s prediction, and refuses the look if the runner-up is close or the best lies more than 45&nbsp;mm from the prediction. Every later look starts from a tracked prediction, the previous measured pose moved by the arm’s commanded motion, which is good to about a millimeter. Low down and near the board’s edge, where half the view is table, a third solver ties all six pose parameters to the prediction (5&nbsp;mm, 1.5°) and lets three or more corners pull it.</p>
+
+<figure class="wide fig">
+  <img src="img/h2_corner.webp" width="1600" height="904" loading="lazy" alt="Four wrist-camera frames over the h2 pawn: from the hover with many corners, lower with five corners, lower still with three, and the jaws closed on the pawn.">
+  <figcaption><span class="fn">Figure 8</span> The wrist camera’s view shrinks as the jaws descend at the board’s corner: the pick of White’s h2 pawn before 11…Qxh2#, run i, 10 December (frames as recorded, board above the pieces). (a) From the hover, 131&nbsp;mm above the board: 30 corners, labeled by the lattice search. (b) 76&nbsp;mm above it, with the jaws turned 133° to clear the neighbors: 5 corners. (c) 49&nbsp;mm: 3 corners; the pose comes from the solver tied to the tracked prediction. (d) The jaws closed with the pawn 5.5&nbsp;mm from the middle of the pads, and the grasp held. <span class="tag r">real</span></figcaption>
+</figure>
+
+<figure class="wide fig" id="fig-looks">
+  <div class="fig-ctl" role="group" aria-label="Solver">
+    <span class="ctl-l">Show</span>
+    <button type="button" class="on" data-m="">all</button>
+    <button type="button" data-m="lattice">lattice search</button>
+    <button type="button" data-m="track">tracked</button>
+    <button type="button" data-m="prior">tied to prediction</button>
+    <button type="button" data-m="none">no pose</button>
+  </div>
+  <div class="looks">
+    <div id="looks-plot"></div>
+    <div class="looks-side">
+      <p class="readout tall" id="looks-readout" aria-live="polite">Point at a look.</p>
+      <dl class="place-stats" id="looks-stats"></dl>
+    </div>
+  </div>
+  <figcaption><span class="fn">Figure 9</span> The wrist looks of 10 December: board corners used against the camera’s height above the board, colored by the solver that gave the pose. Hollow rings are the 58 looks without a pose, drawn at the height the arm predicted, with the corners the detector found; nearly all were over a8, a7, b8 or b7, the board’s corner where most of the view is table. Dashed lines: the fewest corners for a free fit (6) and for a fit tied to the prediction (3). The 3 looks posed by two rarer solvers are left out, so 440 of the 443 are drawn. Read in your browser from the runs’ <code>looks.jsonl</code> records. <span class="tag r">real</span></figcaption>
+</figure>
+
+<p>Over the day, 385 of the 443 looks found a pose. The lattice search worked from the hover, a median of 131&nbsp;mm up, with a median of 16 corners; the tracked prediction carried the descent and gave most poses, 245 of 385; the prediction-tied fit took over low down or near the edge, with a median of 4 corners. The three frames of a look agreed on the camera’s position to a median of 0.56–0.74&nbsp;mm across the solvers. <span class="tag r">real</span> For the prediction-tied looks that agreement says less than it seems: in the directions a few corners leave free, every frame is pulled to the same prediction, so the frames agree whether or not the prediction is right.</p>
+
+<h3>Why the joint errors cancel</h3>
+
+<p>The loop is look-and-move visual servoing. Let <m>\mathbf{e}_k</m> be the tool’s error at look <m>k</m>, measured about the target shifted by the camera’s constant bias <m>\mathbf{b}</m>. The loop commands the step <m>\lambda(\mathbf{p}^\ast-\hat{\mathbf{p}}_k)</m>, and the arm executes it with its own imperfect model, a relative error <m>E_k</m> over the move:</p>
+
+<mm>\mathbf{e}_{k+1} = \bigl(I-\lambda(I+E_k)\bigr)\,\mathbf{e}_k \;-\; \lambda(I+E_k)\,\mathbf{n}_k \;+\; \mathbf{d}_k .</mm>
+
+<p>With gain <m>\lambda=1</m> the loop contracts whenever <m>\lVert E_k\rVert&lt;1</m>: the arm’s model may be wrong by tens of percent over a short move and the loop still converges. The point it converges to, <m>\mathbf{p}^\ast-\mathbf{b}</m>, does not contain <m>E_k</m> at all. Joint offsets, link errors and sag decide how many looks a move takes, not where it ends. What remains is the bias <m>\mathbf{b}</m>, plus the noise <m>\mathbf{n}_k</m> and backlash <m>\mathbf{d}_k</m> of the last step.</p>
+
+<p>On the arm, a step is at most 45&nbsp;mm, the corrections of one move at most 60&nbsp;mm, and a height counts as reached within 3.0&nbsp;mm across the jaws and 6.0&nbsp;mm along them. Every look takes three frames and keeps the frames that agree. The grasp counts as held if the piece stops the jaw at least 1.5° short of its command; otherwise the arm opens and tries again, up to twice. After the release, the camera looks once more and measures where the piece landed.<label class="snref"></label><span class="sn">That post-release look is the source of every placement number on this page. On 6 December it agreed with eye and ruler to about 2&nbsp;mm; it was not checked on 10 December.</span></p>
+
+<table class="facts small" aria-label="Open loop against the wrist loop">
+  <caption><span class="fn">Table 2</span> Open loop against the wrist loop. Simulated picks share the same injected arm errors (18 picks per row, run once); “stress” doubles the joint error and triples the hand–eye error. Real rows are different days and code versions, not a controlled comparison.</caption>
+  <thead><tr><th>Setting</th><th>Control</th><th class="n">Grasps held</th><th class="n">Placement from center (mm)</th></tr></thead>
+  <tbody>
+    <tr><td><span class="tag s">sim</span> nominal error</td><td>open loop</td><td class="n">13 / 18</td><td class="n">5.0 median, 12.4 max</td></tr>
+    <tr><td></td><td>wrist loop</td><td class="n">16 / 18</td><td class="n">0.7 median, 2.3 max</td></tr>
+    <tr><td><span class="tag s">sim</span> stress</td><td>open loop</td><td class="n">8 / 18</td><td class="n">7.7 median, 10.1 max</td></tr>
+    <tr><td></td><td>wrist loop</td><td class="n">17 / 18</td><td class="n">1.1 median, 2.4 max</td></tr>
+    <tr class="gap"><td><span class="tag r">real</span> Dec 6, one pawn</td><td>wrist loop</td><td class="n">14 / 14</td><td class="n">2.6 mean of 13, 5.0 max</td></tr>
+    <tr><td><span class="tag r">real</span> Dec 8, games</td><td>open loop</td><td class="n">king 0 / 4</td><td class="n">–</td></tr>
+    <tr><td><span class="tag r">real</span> Dec 10, two games</td><td>wrist loop</td><td class="n">37 / 50</td><td class="n">6.0 median of 31, 21.9 max</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- ============================================================ -->
+<section id="calibration">
+<h2><span class="sec">6</span>Calibration: what the wrist camera cannot see</h2>
+
+<p>The loop needs the camera’s pose on the wrist, <m>M</m>, which no drawing gives to a millimeter: the camera sits on a hand-made bracket. The classical way to measure it is to move the arm to <m>n</m> poses around a fixed target and photograph it from each. Forward kinematics gives the wrist’s pose <m>W_i</m>, PnP gives the target’s pose in the camera <m>C_i</m>, and because the target does not move,</p>
+
+<mm>W_i\,M\,C_i = W_j\,M\,C_j\quad\Longrightarrow\quad \underbrace{W_j^{-1}W_i}_{A_{ij}}\,M = M\,\underbrace{C_jC_i^{-1}}_{B_{ij}} .</mm>
+
+<p>The rotation part, <m>R_A=R_MR_BR_M^\top</m>, says the two motions are the same rotation seen in two frames, so two motions about non-parallel axes fix <m>R_M</m>; the translation part, <m>(R_A-I)\,\mathbf{t}_M=R_M\mathbf{t}_B-\mathbf{t}_A</m>, is linear but singular along each axis, and small rotations amplify its errors by about <m>1/(2\sin(\theta/2))</m>. Our arm’s poses are not exact, and an error in <m>W_i</m> enters exactly like an error in <m>M</m>. So we used the closed-form solutions (Tsai–Lenz, Park–Martin, Daniilidis) only to start a bundle adjustment over every ChArUco corner in every view, with unknowns <m>M</m>, the target’s pose and offsets on three joints. On 53 views the arm chose itself, it cut the reprojection error from 23 to 6.4&nbsp;px, but no further: PnP fits each single view to 0.8&nbsp;px, so the remaining 6&nbsp;px, about 2.8&nbsp;mm at the target, is error in the arm’s model that one mount and three joint offsets cannot absorb. <span class="tag r">real</span></p>
+
+<p>Worse, some errors are invisible to the camera by construction. Write <m>X=M^{-1}G</m> for the camera-to-jaw transform. If the <m>X</m> in use is off by a small rotation <m>\delta\boldsymbol\theta</m> and translation <m>\delta\mathbf{t}</m>, the board’s pose and the piece’s position are unaffected, because both are measured in the same image; only the jaw’s estimated position moves, by</p>
+
+<mm>\mathbf{b} \;=\; R_{bc}\,\bigl(\delta\mathbf{t} + \delta\boldsymbol\theta\times\mathbf{t}_X\bigr).</mm>
+
+<p>Each degree of <m>\delta\boldsymbol\theta</m> contributes 1.7&nbsp;mm for every 100&nbsp;mm between the camera and the jaw’s tip. No image the wrist camera takes can reveal <m>\mathbf{b}</m>; only an outside reference can: a touch, a ruler, or a piece whose position is known because the jaws hold it. On 5 December we made that measurement once. A person set a pawn between the open jaws, the jaws closed and opened, and the camera located the pawn 15&nbsp;mm from where it put the jaws’ center, and nearly the same from the hover 44&nbsp;mm higher, as the equation predicts. <span class="tag r">real</span></p>
+
+<figure class="wide fig">
+  <img src="img/wrist_bias_looks.webp" width="1596" height="600" loading="lazy" alt="Six wrist-camera frames: a pawn between the jaws with a red cross and green circle 15 mm apart, seen from two heights; predicted and found lattice corners; views at the board's edge where half the frame is floor; a look at e5.">
+  <figcaption><span class="fn">Figure 10</span> What the wrist camera sees (full frames, undistorted, with the overlays the runs drew). (a, b) 5 December: a pawn pressed against the fixed jaw, at the grasp height and from the hover. The red cross is where the camera-to-jaw transform put the jaws’ center; the green circle is the pawn’s base as the camera found it. They are 15&nbsp;mm apart in both views although the pawn stands between the jaws: this is the bias <m>\mathbf{b}</m>. (c) 3 December, before that night’s kinematic fit: red circles are lattice corners where forward kinematics predicted them, green dots the corners found near a prediction; most predictions found nothing. (d, e) The 7 December sweep at a2 and a8: at the board’s edges half the frame is floor or table. (f) 6 December: the planned position (red cross) is on the piece, but the detector then in use saw none. <span class="tag r">real</span></figcaption>
+</figure>
+
+<p>The board’s own pose in the robot’s frame came from touches. On the night of 5 December the arm was made limp and guided by hand so that its closed fixed jaw touched the corners of the squares, row by row; 80 touches survived a check of their labels. The rigid fit that best maps the 81-point lattice onto the touches is the orthogonal Procrustes problem, solved by an SVD. The residuals were 8.7&nbsp;mm RMS in the board’s plane, and not random: rows touched from a to h sat a median 5.0&nbsp;mm toward a, rows touched from h to a 5.9&nbsp;mm toward h, as about half a degree of play in the base’s pan joint would produce. <span class="tag r">real</span> Errors like these are why the robot measures at the wrist instead of trusting the chain.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="placement">
+<h2><span class="sec">7</span>Where every piece landed</h2>
+
+<p>After each release the wrist camera measured where the piece stood relative to the target square’s center. Over 31 placements the median distance was 6.0&nbsp;mm, from 1.1 to 21.9&nbsp;mm; 25 of 31 landed within 10&nbsp;mm. That is enough to play on a 42&nbsp;mm square, because the loop finds each piece again before grasping it. But the misses are not random.</p>
+
+<figure class="wide fig" id="fig-place">
+  <div class="fig-ctl" role="group" aria-label="View">
+    <button type="button" class="on" data-v="raw">as measured</button>
+    <button type="button" data-v="cent">mean offset removed</button>
+    <span class="ctl-sep"></span>
+    <span class="ctl-l">Piece</span>
+    <select id="place-piece" aria-label="Filter by piece"><option value="">all</option><option value="p">pawns</option><option value="n">knights</option><option value="b">bishops</option><option value="r">rooks</option><option value="q">queens</option><option value="k">king</option></select>
+  </div>
+  <div class="place">
+    <div id="place-plot"></div>
+    <div class="place-side">
+      <p class="readout" id="place-readout" aria-live="polite">Point at a dot.</p>
+      <dl class="place-stats" id="place-stats"></dl>
+    </div>
+  </div>
+  <figcaption><span class="fn">Figure 11</span> The 31 placements of 10 December, in the board frame: <m>+x</m> toward the h-file, <m>+y</m> toward rank 8, where the robot stands. The box is one 42&nbsp;mm square; the dashed circle is 10&nbsp;mm. The arrow is the mean offset; the cross is the hand-set correction the runs applied, reversed. Statistics are computed in your browser from the run logs’ <code>hop … done … seen [x, y] mm</code> lines. <span class="tag r">real</span></figcaption>
+</figure>
+
+<p>27 of 31 pieces landed toward the a-file and 28 of 31 away from the robot: a mean offset of <m>(-4.5,-4.2)</m>&nbsp;mm, 6.1&nbsp;mm long. About that mean, the median error is only 3.7&nbsp;mm. What is left is mostly one offset, and the loop cannot see it, because it lives in the relation between camera and jaws.</p>
+
+<p>Two causes fit. The runs added a hand-set correction <m>b=(3.5,2.9)</m>&nbsp;mm to the gripper estimate. The loop drives its estimate onto the target, so if the uncorrected estimate was right, every piece moves by <m>-b</m>; the mean offset lies 1.6&nbsp;mm and 3° from <m>-b</m>. Or <m>M</m> or <m>G</m> may be wrong, which shifts pieces by a fixed amount in the gripper’s frame. To tell them apart, we fitted the offset on the 17 placements made at one gripper heading and predicted the other 14: a constant gripper-frame offset predicts them with a median miss of 3.6&nbsp;mm, a constant board-frame offset with 5.0&nbsp;mm. The evidence is thin, and the two are not exclusive. Either way, what remains is one camera-to-jaw calibration, and a look at the held piece just before release would see it.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="plan-move">
+<h2><span class="sec">8</span>Plan and move: a longer arm</h2>
+
+<p>Once the person’s move is confirmed, Stockfish 19 chooses the reply, at Elo 1500 and one second a move. A digital twin of the rig in MuJoCo then plans the motion open loop, with inverse kinematics and collision checks, to a hover above the piece. From there on, the wrist camera takes over (Section 5).</p>
 
 <p>The stock SO-101 follower grasps every square from above (gripper within 15° of vertical) only on boards with squares up to 27–29&nbsp;mm.<label class="snref"></label><span class="sn"><span class="tag s">sim</span> Kinematic model of the reach chapter. At tournament size, 57&nbsp;mm squares, its best placement reaches 24 of 64 squares from above.</span> Tournament boards have 57&nbsp;mm squares. We lengthened the upper arm by 140&nbsp;mm and the forearm by 150&nbsp;mm, which reaches all 64 squares at 57&nbsp;mm, and added a shoulder spring. The spring cuts the simulated worst-case shoulder torque from 2.87 to 1.63&nbsp;N·m, against the servo’s 2.94&nbsp;N·m stall. <span class="tag s">sim</span> The servos and the gripper are unchanged.</p>
 
@@ -129,75 +350,36 @@
       <p class="readout" id="reach-readout" aria-live="polite"></p>
     </div>
   </div>
-  <figcaption><span class="fn">Figure 3</span> Right: four arms on the same 57&nbsp;mm board with a 50&nbsp;mm border, pan axis 100&nbsp;mm from the playing area (the triangle). Each square shows the smallest tool tilt, in degrees from straight down, at which the gripper can grasp both a pawn and a king there; a square passes if it is 15° or less. Values are the bins of the border study (reach chapter, Figure “four arms”). The final arm, +140/+150, is also all-green at this distance. <span class="tag d">design</span></figcaption>
+  <figcaption><span class="fn">Figure 12</span> Right: four arms on the same 57&nbsp;mm board with a 50&nbsp;mm border, pan axis 100&nbsp;mm from the playing area (the triangle). Each square shows the smallest tool tilt, in degrees from straight down, at which the gripper can grasp both a pawn and a king there; a square passes if it is 15° or less. Values are the bins of the border study (reach chapter, Figure “four arms”). The final arm, +140/+150, is also all-green at this distance. <span class="tag d">design</span></figcaption>
 </figure>
 
 <p>Printed, the long arm played on 42&nbsp;mm squares, not 57: the 57&nbsp;mm reach is a simulation result only. Its longer links also make every error at the joints larger at the gripper, which made measuring at the wrist essential.</p>
-</section>
 
-<!-- ============================================================ -->
-<section id="loop">
-<h2><span class="sec">3</span>Measure at the wrist</h2>
+<h3>One servo command, byte by byte</h3>
 
-<p>An overhead camera reads the board, the game logic decides what the person played, and Stockfish replies. A digital twin of the rig in MuJoCo plans the motion open loop, with inverse kinematics and collision checks, to a hover above the piece. From there on, the wrist camera takes over.</p>
+<p>Every joint of the arm is the same part, a Feetech STS3215 serial-bus servo. It measures its angle with a 12-bit magnetic encoder: 4096 counts per turn, 0.088° per count. Sixty times a second the runner turns six planned angles into goal counts,</p>
 
-<p>At the hover, the wrist camera finds the board’s inner corners and solves for its own pose in the board frame, <m>T_{bc}</m>, by perspective-<m>n</m>-point.<label class="snref"></label><span class="sn"><m>T_{xy}</m> is the pose of frame <m>y</m> in frame <m>x</m>: <m>b</m> board, <m>a</m> arm base, <m>c</m> camera, <m>t</m> tool center, between the jaws.</span> The gripper’s pose follows from two fixed transforms on the wrist, the camera mount <m>M</m> and the tool center <m>G</m>:</p>
+<mm>n_j = \Bigl\lfloor\, 2048 + (q_j - o_j)\,\frac{4096}{2\pi} - r_j\,\frac{4095}{360^\circ} \Bigr\rfloor ,</mm>
 
-<mm>T_{bt} \;=\; T_{bc}\,M^{-1}\,G \qquad\text{instead of}\qquad T_{bt} \;=\; T_{ba}\,F(q+\delta)\,G .</mm>
+<p>where <m>q_j</m> is the planned angle in radians, <m>o_j</m> the middle of the reference model’s joint range and <m>r_j</m> our fitted residual for that joint. It sends all six goals in one SYNC_WRITE packet on a 1&nbsp;Mbit/s bus. The checksum is the bitwise complement of the low byte of the sum of everything between the header and the checksum:</p>
 
-<p>Open loop, forward kinematics <m>F</m> is evaluated at the joint readings <m>q</m> and inherits the unknown joint offsets and deflections <m>\delta</m>, and any error in the base pose <m>T_{ba}</m>. The left-hand estimate contains neither. What it cannot correct is an error in <m>M</m> or <m>G</m>, which it never sees. Hold that thought; it is where the remaining error turns out to live (Section 6).</p>
+<mm>\text{CHK} = 255 - \Bigl(\text{ID} + \text{LEN} + \text{INST} + \textstyle\sum_i P_i\Bigr) \bmod 256 .</mm>
 
-<figure class="wide fig" id="fig-frames">
-  <svg id="frames-svg" viewBox="0 0 960 380" role="img" aria-labelledby="frames-title"><title id="frames-title">Side view of the arm over the board, with the transforms of the two estimates of the gripper's pose</title></svg>
-  <figcaption><span class="fn">Figure 4</span> Two ways to know where the jaws are. Open loop (orange) chains the base pose, the forward kinematics at the joint readings and the tool offset; every joint offset and every millimeter of sag lands at the jaws. The wrist loop (blue) measures the camera against the board’s corners, then applies two fixed transforms on the same rigid body. Schematic, not to scale.</figcaption>
+<figure class="wide fig" id="fig-servo">
+  <div class="packet" id="packet" role="group" aria-label="The 26 bytes of one SYNC_WRITE packet"></div>
+  <p class="readout tall" id="packet-readout" aria-live="polite">Point at a byte, or move through them with the arrow keys.</p>
+  <table class="facts small servo-t" id="servo-table" aria-label="The six goals of the tick"></table>
+  <figcaption><span class="fn">Figure 13</span> One control tick of game 2, <m>t=210.0</m>&nbsp;s of run l, in the middle of a 79° pan move. The six goals became these 26 bytes; the checksum is recomputed in your browser. Servo 1’s reply in the same tick was <code>FF FF 01 04 00 68 09 89</code>, 2408 counts: the pan was 16 counts (1.4°) behind its goal as it followed the move. <span class="tag r">real</span></figcaption>
 </figure>
 
-<h3>From corners to a pose</h3>
-
-<p>A chessboard is a plane with a known pattern, which makes it a calibration target that is always on the table. A board point <m>\mathbf{x}_i=(X_i,Y_i)</m> in millimeters and its pixel <m>\mathbf{u}_i</m> are related by a homography, <m>\tilde{\mathbf{u}}_i \simeq H\tilde{\mathbf{x}}_i</m>. Each correspondence gives two equations linear in the nine entries <m>\mathbf{h}</m> of <m>H</m>:</p>
-
-<mm>\begin{pmatrix} \mathbf{0}^\top & -\tilde{\mathbf{x}}_i^\top & v_i\,\tilde{\mathbf{x}}_i^\top\\ \tilde{\mathbf{x}}_i^\top & \mathbf{0}^\top & -u_i\,\tilde{\mathbf{x}}_i^\top \end{pmatrix}\mathbf{h} = \mathbf{0}.</mm>
-
-<p>Corner detectors make gross mistakes: a piece’s edge, a shadow or the hinge of a folding board can look like a corner. RANSAC fits <m>H</m> to many four-point samples and keeps the one most points agree with. If a fraction <m>w</m> of the corners are right, reaching one all-correct sample with probability <m>p</m> takes</p>
-
-<mm>N = \frac{\log(1-p)}{\log\!\left(1-w^{4}\right)}</mm>
-
-<p>samples: 9 for <m>w=0.8</m>, 72 for <m>w=0.5</m> and 1,177 for <m>w=0.25</m>, at <m>p=0.99</m>. <span class="tag d">design</span> That steep growth is why our board finders first group candidate corners into a lattice before handing them to RANSAC. With the camera’s intrinsics <m>K</m> known, the homography contains the pose, <m>[\mathbf{r}_1\;\mathbf{r}_2\;\mathbf{t}]=\mu K^{-1}H</m>, which starts a Levenberg–Marquardt fit of the reprojection error:</p>
-
-<mm>\hat T_{cb} = \arg\min_{T}\sum_{i=1}^{n}\bigl\lVert \mathbf{u}_i - \pi\bigl(K\,[R\mid\mathbf{t}]\,\tilde{\mathbf{X}}_i\bigr)\bigr\rVert^2 .</mm>
-
-<p>The wrist camera sees only a patch of a few squares, and a checkerboard patch looks the same after a shift of two squares or a half turn. The arm resolves the ambiguity: its own estimate of the camera, wrong by centimeters, is good enough to pick the right labeling of the corners. Over the 443 wrist looks of 10 December, 385 found a board pose. They used a median of 12 corners, fitted to a median RMS of 0.99&nbsp;px, and the three frames of each look agreed on the camera’s position to a median of 0.61&nbsp;mm.<label class="snref"></label><span class="sn"><span class="tag r">real</span> Look records <code>looks.jsonl</code> of every run. The 58 looks without a pose were almost all over the a8 corner, where most of the wrist camera’s view is table.</span> <span class="tag r">real</span></p>
-
-<h3>Why the joint errors cancel</h3>
-
-<p>The loop is look-and-move visual servoing. Let <m>\mathbf{e}_k</m> be the tool’s error at look <m>k</m>, measured about the target shifted by the camera’s constant bias <m>\mathbf{b}</m>. The loop commands the step <m>\lambda(\mathbf{p}^\ast-\hat{\mathbf{p}}_k)</m>, and the arm executes it with its own imperfect model, a relative error <m>E_k</m> over the move:</p>
-
-<mm>\mathbf{e}_{k+1} = \bigl(I-\lambda(I+E_k)\bigr)\,\mathbf{e}_k \;-\; \lambda(I+E_k)\,\mathbf{n}_k \;+\; \mathbf{d}_k .</mm>
-
-<p>With gain <m>\lambda=1</m> the loop contracts whenever <m>\lVert E_k\rVert&lt;1</m>: the arm’s model may be wrong by tens of percent over a short move and the loop still converges. The point it converges to, <m>\mathbf{p}^\ast-\mathbf{b}</m>, does not contain <m>E_k</m> at all. Joint offsets, link errors and sag decide how many looks a move takes, not where it ends. What remains is the bias <m>\mathbf{b}</m>, plus the noise <m>\mathbf{n}_k</m> and backlash <m>\mathbf{d}_k</m> of the last step.</p>
-
-<p>On the arm, a step is at most 45&nbsp;mm, the corrections of one move at most 60&nbsp;mm, and a height counts as reached within 3.0&nbsp;mm across the jaws and 6.0&nbsp;mm along them. The grasp counts as held if the piece stops the jaw at least 1.5° short of its command; otherwise the arm opens and tries again, up to twice. After the release, the camera looks once more and measures where the piece landed.<label class="snref"></label><span class="sn">That post-release look is the source of every placement number on this page. On 6 December it agreed with eye and ruler to about 2&nbsp;mm; it was not checked on 10 December.</span></p>
-
-<table class="facts small" aria-label="Open loop against the wrist loop">
-  <caption><span class="fn">Table 2</span> Open loop against the wrist loop. Simulated picks share the same injected arm errors (18 picks per row, run once); “stress” doubles the joint error and triples the hand–eye error. Real rows are different days and code versions, not a controlled comparison.</caption>
-  <thead><tr><th>Setting</th><th>Control</th><th class="n">Grasps held</th><th class="n">Placement from center (mm)</th></tr></thead>
-  <tbody>
-    <tr><td><span class="tag s">sim</span> nominal error</td><td>open loop</td><td class="n">13 / 18</td><td class="n">5.0 median, 12.4 max</td></tr>
-    <tr><td></td><td>wrist loop</td><td class="n">16 / 18</td><td class="n">0.7 median, 2.3 max</td></tr>
-    <tr><td><span class="tag s">sim</span> stress</td><td>open loop</td><td class="n">8 / 18</td><td class="n">7.7 median, 10.1 max</td></tr>
-    <tr><td></td><td>wrist loop</td><td class="n">17 / 18</td><td class="n">1.1 median, 2.4 max</td></tr>
-    <tr class="gap"><td><span class="tag r">real</span> Dec 6, one pawn</td><td>wrist loop</td><td class="n">14 / 14</td><td class="n">2.6 mean of 13, 5.0 max</td></tr>
-    <tr><td><span class="tag r">real</span> Dec 8, games</td><td>open loop</td><td class="n">king 0 / 4</td><td class="n">–</td></tr>
-    <tr><td><span class="tag r">real</span> Dec 10, two games</td><td>wrist loop</td><td class="n">37 / 50</td><td class="n">6.0 median of 31, 21.9 max</td></tr>
-  </tbody>
-</table>
+<p>The 12 bits show up in everything the runner logs: all 625,060 arm-joint readings of 10 December convert back to whole counts. But a joint rests where its position loop leaves it, not where the encoder could put it. We measured that loop on the game logs: the servos behave like springs of 7.7&nbsp;N·m/rad at proportional gain 16 and 15.3&nbsp;N·m/rad at gain 32. <span class="tag r">real</span> The simulator’s default servo is 65 to 130 times stiffer, so a fix that only works because the simulated arm is rigid will pass in simulation and fail on the real arm.<label class="snref"></label><span class="sn">This gap is one reason the paper keeps <span class="tag s">sim</span> and <span class="tag r">real</span> results apart everywhere.</span></p>
 </section>
 
 <!-- ============================================================ -->
 <section id="mate">
-<h2><span class="sec">4</span>The mating move, replayed</h2>
+<h2><span class="sec">9</span>The mating move, replayed</h2>
 
-<p>Game 1 ended at 08:19 with 11…Qxh2#. Figure 5 replays that move from the run’s logs: the arm’s joint angles as the servos reported them, about 15 times a second, drawn on the arm’s CAD meshes, next to the wrist camera’s own video of the same seconds. Drag the scrubber, or press play.</p>
+<p>Game 1 ended with 11…Qxh2#, made by the launch that started at 08:19. Figure 14 replays that move from the run’s logs: the arm’s joint angles as the servos reported them, about 15 times a second, drawn on the arm’s CAD meshes, next to the wrist camera’s own video of the same seconds. Drag the scrubber, or press play.</p>
 
 <figure class="full fig" id="fig-mate">
   <div class="mate">
@@ -226,7 +408,12 @@
       <div class="phases" id="mate-phases"></div>
     </div>
   </div>
-  <figcaption><span class="fn">Figure 5</span> 11…Qxh2#, run j, 10 December, 08:19. Left: the measured joint angles of the real arm (logged at 15&nbsp;Hz) on the long arm’s meshes, with the jaw center’s path; the board is placed by a fit to the logged grasp and release squares. Right: the wrist camera’s video, on the same clock; the blue and tan covers are the jaws. The phases come from the run’s event log. The queen landed 21.9&nbsp;mm off the center of h2, on the square’s edge: the largest miss of the day, and still checkmate. <span class="tag r">real</span></figcaption>
+  <figcaption><span class="fn">Figure 14</span> 11…Qxh2#, run j, 10 December, 08:19. Left: the measured joint angles of the real arm (logged at 15&nbsp;Hz) on the long arm’s meshes, with the jaw center’s path; the board is placed by a fit to the logged grasp and release squares. Right: the wrist camera’s video, on the same clock; the blue and tan covers are the jaws. The phases come from the run’s event log. The queen landed 21.9&nbsp;mm off the center of h2, on the square’s edge: the largest miss of the day, and still checkmate. <span class="tag r">real</span></figcaption>
+</figure>
+
+<figure class="wide fig">
+  <img src="img/dec10_mate_wrist_looks.webp" width="1600" height="600" loading="lazy" alt="Eight wrist-camera frames of the mating move, from the hover over c7 to the look after the release over h2.">
+  <figcaption><span class="fn">Figure 15</span> What the wrist camera saw at the looks of 11…Qxh2#, run j, at the times of the look records on the recorder clock. (a) Over c7 at the hover height: the queen is read and the arm corrects toward it. (b) From straight above, the extra look for queens, kings and bishops. (c) After the gripper turned to its grasp heading; the board is found again. (d) One level above the queen. (e) The jaws around the queen at the grasp height. (f) Over h2 with the queen held. (g) At the release height. (h) After the release: the look that measured the queen 21.9&nbsp;mm off the center of h2. <span class="tag r">real</span></figcaption>
 </figure>
 
 <p>The mate also took four launches. In the first, the loop’s height floor, board top plus 4&nbsp;mm on every step, refused the path. In the second, with that floor off, a second floor stopped a target 2.4&nbsp;mm above the board. In the third, the arm carried White’s h2 pawn to the table, then stopped at the 50&nbsp;mm cap on the declared offset. The fourth made the mate. The motor-protection guards (joint limits, stall guard, wrist-roll limit) stayed on throughout.<label class="snref"></label><span class="sn"><span class="tag r">real</span> <code>game1210g.log</code>: “TCP z 34 mm below the floor 34 mm”; <code>game1210h.log</code>: “target 2.4 mm above the board is under the 4 mm floor”; <code>game1210i.log</code>: “declared offset 50 mm is over 50 mm”.</span></p>
@@ -234,9 +421,9 @@
 
 <!-- ============================================================ -->
 <section id="games">
-<h2><span class="sec">5</span>Two games, move by move</h2>
+<h2><span class="sec">10</span>Two games, move by move</h2>
 
-<p>A person played White on the board. The arm played Black, with Stockfish 19 at Elo 1500 and one second a move. Between 07:16 and 09:52 PST the program was launched 17 times: a run that stopped, for a refused motion, a crash or a stop the person asked for, was relaunched from the position on the board. Select any move in Figure 6 to see what the logs say about it.</p>
+<p>A person played White on the board. The arm played Black, with Stockfish 19 at Elo 1500 and one second a move. Between 07:16 and 09:52 PST the program was launched 17 times: a run that stopped, for a refused motion, a crash or a stop the person asked for, was relaunched from the position on the board. Select any move in Figure 16 to see what the logs say about it.</p>
 
 <figure class="full fig" id="fig-games">
   <div class="fig-ctl" role="group" aria-label="Game">
@@ -251,7 +438,7 @@
     <div class="g-detail" id="g-detail" aria-live="polite"></div>
   </div>
   <div class="g-runs" id="g-runs" aria-label="Launches"></div>
-  <figcaption><span class="fn">Figure 6</span> Both games from the run logs. Each Black move lists its launches, the grasp check’s verdict on every close (filled: held; open: missed, with how far short of its command the jaw stopped), the placement the wrist camera measured after the release, and the move’s time from plan to the arm’s return home. White’s moves were read by the overhead camera, except four entered at a relaunch. The strip below shows the 17 launches on the morning’s clock. <span class="tag r">real</span></figcaption>
+  <figcaption><span class="fn">Figure 16</span> Both games from the run logs. Each Black move lists its launches, the grasp check’s verdict on every close (filled: held; open: missed, with how far short of its command the jaw stopped), the placement the wrist camera measured after the release, and the move’s time from plan to the arm’s return home. White’s moves were read by the overhead camera, except four entered at a relaunch. The strip below shows the 17 launches on the morning’s clock. <span class="tag r">real</span></figcaption>
 </figure>
 
 <h3>Where people helped</h3>
@@ -260,7 +447,7 @@
 
 <figure class="wide fig">
   <img src="img/dec10_castle_wrist.webp" width="1600" height="300" loading="lazy" alt="Four wrist-camera frames of game 2's castle: the king on e8; a hand rights the king; a hand rights the rook; king on g8 and rook on f8.">
-  <figcaption><span class="fn">Figure 7</span> Game 2, 13…O-O, run n, from the wrist camera (frames as recorded, board above the pieces). The first close on the king tipped it over; a hand stood it back up (485.5&nbsp;s), the retry held. The same happened with the rook (564.0&nbsp;s). The arm then made both hops, e8–g8 and h8–f8. <span class="tag r">real</span></figcaption>
+  <figcaption><span class="fn">Figure 17</span> Game 2, 13…O-O, run n, from the wrist camera (frames as recorded, board above the pieces). The first close on the king tipped it over; a hand stood it back up (485.5&nbsp;s), the retry held. The same happened with the rook (564.0&nbsp;s). The arm then made both hops, e8–g8 and h8–f8. <span class="tag r">real</span></figcaption>
 </figure>
 
 <h3>A move nobody played</h3>
@@ -269,82 +456,80 @@
 
 <figure class="fig col">
   <img src="img/f6_pick.webp" width="1600" height="904" loading="lazy" alt="Four wrist-camera frames: jaws open around the piece on f6; on the first close the pawn rises with the jaws; the check says missed, the pawn is set down; on the second close it rises again.">
-  <figcaption><span class="fn">Figure 8</span> Run o, the pick that should not have happened. The grasp check judges from the jaw angle alone, so a pawn held at a knight’s jaw setting reads as a miss. <span class="tag r">real</span></figcaption>
+  <figcaption><span class="fn">Figure 18</span> Run o, the pick that should not have happened. The grasp check judges from the jaw angle alone, so a pawn held at a knight’s jaw setting reads as a miss. <span class="tag r">real</span></figcaption>
 </figure>
 
 <p>Game 2 ended at move 20 when the arm could not make 20…Bxd1: the runner’s hover floor refused every path seven times, and on the next launch the servo bus stopped answering. The person ended the game there.</p>
 </section>
 
 <!-- ============================================================ -->
-<section id="placement">
-<h2><span class="sec">6</span>Where every piece landed</h2>
-
-<p>After each release the wrist camera measured where the piece stood relative to the target square’s center. Over 31 placements the median distance was 6.0&nbsp;mm, from 1.1 to 21.9&nbsp;mm; 25 of 31 landed within 10&nbsp;mm. That is enough to play on a 42&nbsp;mm square, because the loop finds each piece again before grasping it. But the misses are not random.</p>
-
-<figure class="wide fig" id="fig-place">
-  <div class="fig-ctl" role="group" aria-label="View">
-    <button type="button" class="on" data-v="raw">as measured</button>
-    <button type="button" data-v="cent">mean offset removed</button>
-    <span class="ctl-sep"></span>
-    <span class="ctl-l">Piece</span>
-    <select id="place-piece" aria-label="Filter by piece"><option value="">all</option><option value="p">pawns</option><option value="n">knights</option><option value="b">bishops</option><option value="r">rooks</option><option value="q">queens</option><option value="k">king</option></select>
-  </div>
-  <div class="place">
-    <div id="place-plot"></div>
-    <div class="place-side">
-      <p class="readout" id="place-readout" aria-live="polite">Point at a dot.</p>
-      <dl class="place-stats" id="place-stats"></dl>
-    </div>
-  </div>
-  <figcaption><span class="fn">Figure 9</span> The 31 placements of 10 December, in the board frame: <m>+x</m> toward the h-file, <m>+y</m> toward rank 8, where the robot stands. The box is one 42&nbsp;mm square; the dashed circle is 10&nbsp;mm. The arrow is the mean offset; the cross is the hand-set correction the runs applied, reversed. Statistics are computed in your browser from the run logs’ <code>hop … done … seen [x, y] mm</code> lines. <span class="tag r">real</span></figcaption>
-</figure>
-
-<p>27 of 31 pieces landed toward the a-file and 28 of 31 away from the robot: a mean offset of <m>(-4.5,-4.2)</m>&nbsp;mm, 6.1&nbsp;mm long. About that mean, the median error is only 3.7&nbsp;mm. What is left is mostly one offset, and the loop cannot see it, because it lives in the relation between camera and jaws.</p>
-
-<p>Two causes fit. The runs added a hand-set correction <m>b=(3.5,2.9)</m>&nbsp;mm to the gripper estimate. The loop drives its estimate onto the target, so if the uncorrected estimate was right, every piece moves by <m>-b</m>; the mean offset lies 1.6&nbsp;mm and 3° from <m>-b</m>. Or <m>M</m> or <m>G</m> may be wrong, which shifts pieces by a fixed amount in the gripper’s frame. To tell them apart, we fitted the offset on the 17 placements made at one gripper heading and predicted the other 14: a constant gripper-frame offset predicts them with a median miss of 3.6&nbsp;mm, a constant board-frame offset with 5.0&nbsp;mm. The evidence is thin, and the two are not exclusive. Either way, what remains is one camera-to-jaw calibration, and a look at the held piece just before release would see it.</p>
-</section>
-
-<!-- ============================================================ -->
-<section id="servo">
-<h2><span class="sec">7</span>One servo command, byte by byte</h2>
-
-<p>Every joint of the arm is the same part, a Feetech STS3215 serial-bus servo. It measures its angle with a 12-bit magnetic encoder: 4096 counts per turn, 0.088° per count. Sixty times a second the runner turns six planned angles into goal counts,</p>
-
-<mm>n_j = \Bigl\lfloor\, 2048 + (q_j - o_j)\,\frac{4096}{2\pi} - r_j\,\frac{4095}{360^\circ} \Bigr\rfloor ,</mm>
-
-<p>where <m>q_j</m> is the planned angle in radians, <m>o_j</m> the middle of the reference model’s joint range and <m>r_j</m> our fitted residual for that joint. It sends all six goals in one SYNC_WRITE packet on a 1&nbsp;Mbit/s bus. The checksum is the bitwise complement of the low byte of the sum of everything between the header and the checksum:</p>
-
-<mm>\text{CHK} = 255 - \Bigl(\text{ID} + \text{LEN} + \text{INST} + \textstyle\sum_i P_i\Bigr) \bmod 256 .</mm>
-
-<figure class="wide fig" id="fig-servo">
-  <div class="packet" id="packet" role="group" aria-label="The 26 bytes of one SYNC_WRITE packet"></div>
-  <p class="readout tall" id="packet-readout" aria-live="polite">Point at a byte, or move through them with the arrow keys.</p>
-  <table class="facts small servo-t" id="servo-table" aria-label="The six goals of the tick"></table>
-  <figcaption><span class="fn">Figure 10</span> One control tick of game 2, <m>t=210.0</m>&nbsp;s of run l, in the middle of a 79° pan move. The six goals became these 26 bytes; the checksum is recomputed in your browser. Servo 1’s reply in the same tick was <code>FF FF 01 04 00 68 09 89</code>, 2408 counts: the pan was 16 counts (1.4°) behind its goal as it followed the move. <span class="tag r">real</span></figcaption>
-</figure>
-
-<p>The 12 bits show up in everything the runner logs: all 625,060 arm-joint readings of 10 December convert back to whole counts. But a joint rests where its position loop leaves it, not where the encoder could put it. We measured that loop on the game logs: the servos behave like springs of 7.7&nbsp;N·m/rad at proportional gain 16 and 15.3&nbsp;N·m/rad at gain 32. <span class="tag r">real</span> The simulator’s default servo is 65 to 130 times stiffer, so a fix that only works because the simulated arm is rigid will pass in simulation and fail on the real arm.<label class="snref"></label><span class="sn">This gap is one reason the paper keeps <span class="tag s">sim</span> and <span class="tag r">real</span> results apart everywhere.</span></p>
-</section>
-
-<!-- ============================================================ -->
 <section id="pivots">
-<h2><span class="sec">8</span>What we tried first</h2>
+<h2><span class="sec">11</span>What we tried first</h2>
 
 <p><b>From a learned policy to a planner.</b> Our proposal aimed a vision-language-action model (VLA) from a detected board pose, extending Kripner and Straka’s fine-tune of <m>\pi_{0.5}</m> that moves a king on an empty board. The geometric half worked: in their simulator, a scripted arm aimed from the detected pose kept 79% success on moved boards, against 0% from the nominal pose. The learned half did not. A <m>\pi_{0.5}</m> fine-tune on 300 simulated king moves reached 87% offline stage accuracy but completed 0 of 30 closed-loop trials, where a scripted expert completed 8 of 8. <span class="tag s">sim</span> Their own study suggests why: 316 demonstrations reach 22% only after 165k updates, against our 6,400. Our VLA was under-trained, not refuted. But even with 10,000 demonstrations <m>\pi_{0.5}</m> failed over a third of its king moves on an empty board, and a game needs dozens of moves on a crowded one.</p>
 
 <figure class="fig col">
   <img src="img/pi05_trial0.webp" width="1280" height="540" loading="lazy" alt="Simulated trial: the fine-tuned policy's arm approaches the king on an empty board and knocks it over.">
-  <figcaption><span class="fn">Figure 11</span> Our <m>\pi_{0.5}</m> fine-tune, trial 0, in simulation: it knocks the king over by 3.4&nbsp;s. <span class="tag s">sim</span></figcaption>
+  <figcaption><span class="fn">Figure 19</span> Our <m>\pi_{0.5}</m> fine-tune, trial 0, in simulation: it knocks the king over by 3.4&nbsp;s. <span class="tag s">sim</span></figcaption>
 </figure>
 
-<p><b>From recognizing pieces to explaining changes.</b> A model trained on many piece sets read 99.1% of squares right on held-out game videos, but recognized the king on only 14.0% of a robot’s overhead frames. <span class="tag r">real</span> Knowing the position before the person moves, the robot need only see what changed: the game logic accepts the legal move that best explains the new read once it clearly beats the runner-up. On 10 December this confirmed 27 of the person’s moves and misread one.</p>
+<p><b>From recognizing pieces to explaining changes.</b> We first set out to read any position from scratch, for any board and piece set, with 99% certainty per board. Unseen piece sets and the robot’s steep view kept that out of reach, and the 99% goal was never certified on real data (Section 3). Knowing the position before the person moves, the robot need only see what changed (Section 4). On 10 December this confirmed 27 of the person’s moves correctly and one wrongly.</p>
 
 <p><b>From open loop to closed loop.</b> On 21 November the first real grasp, on the stock arm, missed because the arm’s model and the cameras disagreed by more than a grasp tolerates; a calibration then measured a 21&nbsp;mm registration error. In the twin, a wrist camera had cut the median placement error from about 7 to 2&nbsp;mm. <span class="tag s">sim</span> The long arm’s lag and sag made it essential.</p>
 </section>
 
 <!-- ============================================================ -->
+<section id="code">
+<h2><span class="sec">12</span>The code</h2>
+
+<p>Everything above is in one public repository, <a href="https://github.com/flhkl1/chess-bot">github.com/flhkl1/chess-bot</a>. Table 3 counts it as of the night before the deadline; Figure 20 shows when the work happened. Almost all of it is Python.<label class="snref"></label><span class="sn">Counts from the GitHub API and <code>cloc</code> on main at commit <code>f33e8f6</code>, 15 December, 00:10 PST. Lines of code count hand-written source and documentation only; the dataset, run logs, results, meshes and model weights are left out. Main is not one commit per pull request: many commits went straight to main, and 644 of its commits are merges. Lines added include data files, not only code.</span></p>
+
+<table class="facts" aria-label="Repository statistics">
+  <caption><span class="fn">Table 3</span> The repository in numbers, main at <code>f33e8f6</code>.</caption>
+  <thead><tr><th>Measure</th><th class="n">Count</th><th>Detail</th></tr></thead>
+  <tbody>
+    <tr><td>Commits on main</td><td class="n">2,791</td><td>6 November to 14 December, 38 days; 644 are merges</td></tr>
+    <tr><td>Pull requests</td><td class="n">389</td><td>313 merged, 30 closed, 46 open</td></tr>
+    <tr><td>Issues</td><td class="n">242</td><td>87 closed, 155 open; 63 labels, 13 milestones</td></tr>
+    <tr><td>Branches</td><td class="n">61</td><td>on the remote now; 377 distinct pull-request branches over time</td></tr>
+    <tr><td>Lines of code</td><td class="n">165,590</td><td>in 1,821 files; 142,541 of them Python; 157,178 without exact duplicate files</td></tr>
+    <tr><td>Lines changed by merged pull requests</td><td class="n">+5,069,636</td><td>and −72,389, data files included</td></tr>
+    <tr><td>Tests</td><td class="n">1,250</td><td>test functions in 249 files</td></tr>
+    <tr><td>Continuous integration</td><td class="n">3,797</td><td>GitHub Actions runs, 6 workflow files</td></tr>
+    <tr><td>Files on main</td><td class="n">25,311</td><td>5.0&nbsp;GB, mostly the image dataset and run logs</td></tr>
+    <tr><td>Contributors</td><td class="n">5</td><td>GitHub accounts</td></tr>
+  </tbody>
+</table>
+
+<figure class="fig col" id="fig-weekly">
+  <div id="weekly-plot"></div>
+  <p class="readout" id="weekly-readout" aria-live="polite">Point at a week.</p>
+  <figcaption><span class="fn">Figure 20</span> Commits on main per week, with pull requests merged and issues opened. Weeks start on Monday, Pacific time; the last week ends at the snapshot.</figcaption>
+</figure>
+
+<h3>How the repository is organized</h3>
+
+<p>The perception code sits in <code>src/</code>, the planner and the real-arm runner in <code>ik_chess/</code>. Code lines per folder, from the same count:</p>
+
+<dl class="tree" aria-label="Repository folders">
+  <dt><code>src/pieces/</code></dt><dd><span class="loc">26,106</span>Piece recognition: board corners and homography, the square classifiers, the legal-move reader, the harvest of labeled video frames. <i>See</i></dd>
+  <dt><code>src/board/</code></dt><dd><span class="loc">2,545</span>Board corner detection and lattice refinement, with evaluation scripts. <i>See</i></dd>
+  <dt><code>src/closed_loop/</code></dt><dd><span class="loc">9,059</span>The wrist-camera loop: board pose from the wrist, the solvers, the corrections on the way down. <i>Correct</i></dd>
+  <dt><code>src/robot/</code></dt><dd><span class="loc">21,393</span>Models of the stock and long SO-101, board geometry from two calibrated cameras, ChArUco calibration, motor drivers. <i>Calibrate</i></dd>
+  <dt><code>calib/</code></dt><dd><span class="loc">1,927</span>Camera intrinsics, the board model, hand–eye captures and the scripts that made them. <i>Calibrate</i></dd>
+  <dt><code>ik_chess/ik_chess/</code></dt><dd><span class="loc">13,431</span>The planner: inverse kinematics, the MuJoCo scene, the rules arbiter, grasp and placement. <i>Plan</i></dd>
+  <dt><code>ik_chess/real/</code></dt><dd><span class="loc">17,045</span>The real-arm player: commands, board reader, hand–eye fit. Dry run by default; moving the hardware needs an explicit confirmation. <i>Move</i></dd>
+  <dt><code>ik_chess/scripts/</code>, <code>ik_chess/tests/</code></dt><dd><span class="loc">15,062 + 7,553</span>Experiments on reach, piece sets and captures; 124 test files for the planner, scene, arbiter and geometry.</dd>
+  <dt><code>night_1208/</code></dt><dd><span class="loc">16,079</span>A snapshot of the 8 December evening game: the closed-loop code as it ran, the remote control panel, logs and incident reports.</dd>
+  <dt><code>hardware/</code></dt><dd><span class="loc">8,077</span>The long arm’s print kit (STL, 3MF, STEP, manual) and the rail design for a simultaneous exhibition.</dd>
+  <dt><code>src/policy/</code>, <code>src/ikteach/</code></dt><dd><span class="loc">2,718 + 1,557</span>The VLA experiments of Section 11.</dd>
+  <dt><code>dataset/</code>, <code>runs/</code>, <code>results/</code>, <code>dec10_games/</code></dt><dd><span class="loc">data</span>17,091 labeled images; real-robot logs, frames and videos; experiment outputs; the 10 December logs behind every figure on this page.</dd>
+</dl>
+</section>
+
+<!-- ============================================================ -->
 <section id="limits">
-<h2><span class="sec">9</span>Limitations</h2>
+<h2><span class="sec">13</span>Limitations</h2>
 
 <p>Two games on one board with one piece set are an existence proof, not a reliability estimate, and far from Gambit’s 91.6% of manipulations without help. They took 17 launches, with the floors that refused the mate switched off; one White move was misread and four were entered at relaunches; people stood fallen pieces back up five times; and at 80&nbsp;s a move the robot is slow. Placement was measured by the loop’s own camera. The 57&nbsp;mm reach is simulation only, and the VLA attempt was under-resourced.</p>
 

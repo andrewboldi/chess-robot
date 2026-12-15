@@ -144,3 +144,36 @@ OUT.parent.mkdir(exist_ok=True)
 OUT.write_text(json.dumps(dict(source='chess-bot PR #620, dec10_games/logs/out (game1210?.log)', summary=summary,
                                runs=runs, games=games), separators=(',', ':')))
 print(json.dumps(summary)); print('wrote', OUT, OUT.stat().st_size, 'bytes')
+
+# ---- data/looks.json: every wrist look with a board field (paper, perception chapter, Figure "wrist looks";
+# same rules as figures/src/appendix/perception/wrist_looks.py: track_fallback counts as track, the rare
+# "phase" and "few" solvers are left out of the figure but kept here with their own mode).
+def square(x, y):
+    f, r = math.floor((x + 168) / 42), math.floor((y + 168) / 42)
+    return 'abcdefgh'[f] + str(r + 1) if 0 <= f < 8 and 0 <= r < 8 else 'off'
+
+looks = []
+for f in sorted(LOGS.glob('game1210*/looks.jsonl')):
+    run = f.parent.name[-1]
+    for line in open(f):
+        d = json.loads(line)
+        if 'board' not in d:
+            continue
+        sq = square(*d['cmd_mm'][:2]) if d.get('cmd_mm') else '?'
+        if d['board']:
+            mode = 'track' if d.get('mode') == 'track_fallback' else d.get('mode')
+            looks.append(dict(r=run, tag=d['tag'], m=mode, n=d['n'], z=round(st.median(c[2] for c in d['cams_mm']), 1),
+                              s=d['spread_mm'], px=d.get('rms_px'), sq=sq))
+        else:
+            looks.append(dict(r=run, tag=d['tag'], m=None, n=len(d['corners_det']),
+                              z=round(1000 * d.get('T_cam_fk', d['T_cam_pred'])[2][3], 1), sq=sq))
+cnt = {k: sum(1 for x in looks if x['m'] == k) for k in ('lattice', 'track', 'prior', None)}
+assert len(looks) == 443 and cnt == {'lattice': 85, 'track': 245, 'prior': 52, None: 58}, (len(looks), cnt)
+for k in ('lattice', 'track', 'prior'):
+    s = [x for x in looks if x['m'] == k]
+    print(k, len(s), 'corners', st.median(x['n'] for x in s), 'height', round(st.median(x['z'] for x in s)),
+          'spread', round(st.median(x['s'] for x in s), 2))
+LOUT = OUT.parent / 'looks.json'
+LOUT.write_text(json.dumps(dict(source='chess-bot PR #620, dec10_games/logs/out/game1210*/looks.jsonl', looks=looks),
+                           separators=(',', ':')))
+print('wrote', LOUT, LOUT.stat().st_size, 'bytes')
