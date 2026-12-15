@@ -589,18 +589,18 @@ fetch('data/looks.json').then(r => r.json()).then(LK => {
   const host = $('#weekly-plot'), out = $('#weekly-readout'), R = F.weekly.rows;
   const W = 640, H = 210, l = 44, r = 10, t = 12, b = 34, bw = (W - l - r) / R.length;
   const Y = v => t + (1 - v / 1400) * (H - t - b);
-  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Commits on main per week, 2 November to 14 December 2026' }, host);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Commits now on main by week, 2 November to 14 December 2026' }, host);
   [0, 500, 1000].forEach(v => { el('line', { x1: l, x2: W - r, y1: Y(v), y2: Y(v), stroke: v ? C.hair : C.ink }, svg); txt(svg, l - 7, Y(v) + 3.5, v.toLocaleString('en-US'), { 'text-anchor': 'end', 'font-size': 10.5, fill: C.ink3 }); });
   const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const lab = w => { const [, m, d] = w.split('-'); return `${M[+m - 1]} ${+d}`; };
   const bars = R.map((w, i) => {
-    const x = l + i * bw + bw * 0.18, g = el('g', { tabindex: 0, class: 'wk' }, svg);
+    const x = l + i * bw + bw / 2 - 5, g = el('g', { tabindex: 0, class: 'wk' }, svg);
     el('rect', { x: l + i * bw, y: t, width: bw, height: H - t - b, fill: 'transparent' }, g);
-    const rc = el('rect', { x, y: Y(w.c), width: bw * 0.64, height: Y(0) - Y(w.c), fill: C.ink }, g);
-    txt(g, x + bw * 0.32, Y(w.c) - 5, w.c.toLocaleString('en-US'), { 'text-anchor': 'middle', 'font-size': 10.5, fill: C.ink2 });
+    const rc = el('rect', { x, y: Y(w.c), width: 10, height: Y(0) - Y(w.c), fill: C.ink }, g);
+    txt(g, x + 5, Y(w.c) - 5, w.c.toLocaleString('en-US'), { 'text-anchor': 'middle', 'font-size': 10.5, fill: C.ink2 });
     txt(g, l + i * bw + bw / 2, H - b + 15, lab(w.w), { 'text-anchor': 'middle', 'font-size': 10.5, fill: C.ink3 });
     const show = () => { bars.forEach(o => o.setAttribute('fill', o === rc ? C.loop : C.ink));
-      out.innerHTML = `<b>Week of ${lab(w.w)}</b>: ${w.c.toLocaleString('en-US')} commits on main, ${w.p} pull requests merged, ${w.i} issues opened.`; };
+      out.innerHTML = `<b>Week of ${lab(w.w)}</b>: ${w.c.toLocaleString('en-US')} commits now on main (merges included), ${w.p} pull requests merged, ${w.i} issues opened.`; };
     g.addEventListener('mouseenter', show); g.addEventListener('focus', show);
     return rc;
   });

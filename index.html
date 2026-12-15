@@ -521,24 +521,23 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
   <caption><span class="fn">Table 3</span> The repository in numbers, main at <code>f33e8f6</code>.</caption>
   <thead><tr><th>Measure</th><th class="n">Count</th><th>Detail</th></tr></thead>
   <tbody>
-    <tr><td>Commits on main</td><td class="n">2,791</td><td>6 November to 14 December, 38 days; 644 are merges</td></tr>
+    <tr><td>Commits</td><td class="n">2,147</td><td>6 November to 14 December, 38 days; 2,791 counting the 644 merge commits</td></tr>
     <tr><td>Pull requests</td><td class="n">389</td><td>313 merged, 30 closed, 46 open</td></tr>
-    <tr><td>Issues</td><td class="n">242</td><td>87 closed, 155 open; 63 labels, 13 milestones</td></tr>
+    <tr><td>Issues</td><td class="n">242</td><td>87 closed, 155 open; 63 labels, 13 milestones; plus 747 items in the team’s local task tracker</td></tr>
     <tr><td>Branches</td><td class="n">61</td><td>on the remote now; 377 distinct pull-request branches over time</td></tr>
     <tr><td>Lines of code</td><td class="n">165,590</td><td>in 1,821 files; 142,541 of them Python; 157,178 without exact duplicate files</td></tr>
-    <tr><td>Lines changed by merged pull requests</td><td class="n">+5,069,636</td><td>and −72,389, data files included</td></tr>
     <tr><td>Tests</td><td class="n">1,250</td><td>test functions in 249 files</td></tr>
     <tr><td>Continuous integration</td><td class="n">3,797</td><td>GitHub Actions runs, 6 workflow files</td></tr>
     <tr><td>Files on main</td><td class="n">25,311</td><td>5.0&nbsp;GB, mostly the image dataset and run logs</td></tr>
     <tr><td>Contributors</td><td class="n">5</td><td>GitHub accounts</td></tr>
   </tbody>
 </table>
-<p class="fine">Counts from the GitHub API and <code>cloc</code> on main at commit <code>f33e8f6</code>, 15 December, 00:10 PST. Lines of code count hand-written source and documentation only; the dataset, run logs, results, meshes and model weights are left out. Main is not one commit per pull request: many commits went straight to main, and 644 of its commits are merges. Lines added include data files, not only code.</p>
+<p class="fine">Counts from the GitHub API and <code>cloc</code> on main at commit <code>f33e8f6</code>, 15 December, 00:10 PST. Lines of code count hand-written source and documentation only; the dataset, run logs, results, meshes and model weights are left out. Branches were mostly merged with merge commits, so their commits are on main; only 67 commits were made directly on main.</p>
 
 <figure class="fig col" id="fig-weekly">
   <div id="weekly-plot"></div>
   <p class="readout" id="weekly-readout" aria-live="polite">Point at a week.</p>
-  <figcaption><span class="fn">Figure 20</span> Commits on main per week, with pull requests merged and issues opened. Weeks start on Monday, Pacific time; the last week ends at the snapshot.</figcaption>
+  <figcaption><span class="fn">Figure 20</span> Commits now on main, by the week they were made (merge commits included, 2,791 in all); point at a week for the pull requests merged and issues opened. The peak is the week of 16 November. Weeks start on Monday, Pacific time; the last week ends at the snapshot.</figcaption>
 </figure>
 
 <h3>How the repository is organized</h3>
