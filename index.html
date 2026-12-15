@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>A robot that plays you at real chess | CS180 final project</title>
-<meta name="description" content="A long-reach SO-101 robot arm that sees a real chessboard, thinks with Stockfish, plans in a digital twin and moves the pieces itself. UC Berkeley CS180/280A final project, Fall 2026.">
+<title>A low-cost robot arm that plays chess on a real board | CS180 final project</title>
+<meta name="description" content="A 3D-printed, spring-balanced SO-101 robot arm that plays chess on a real board. Its wrist camera measures the gripper against the board at every grasp; on December 10, 2026 it played two games against a person and won one by checkmate. UC Berkeley CS180/280A final project.">
 <meta name="theme-color" content="#05070d">
-<meta property="og:title" content="A robot that plays you at real chess">
-<meta property="og:description" content="The long arm: an SO-101 with longer links that checkmated its human opponent on a real board. CS180/280A, Fall 2026. #BerkeleyCS180FinalProject2026">
+<meta property="og:title" content="A low-cost robot arm that plays chess on a real board">
+<meta property="og:description" content="On a cheap printed arm, the hard part of real-board chess is knowing where the gripper is, to about 2 mm. A wrist camera that measures the gripper against the board made it good enough to win a game by checkmate. CS180/280A, Fall 2026. #BerkeleyCS180FinalProject2026">
 <meta property="og:type" content="website">
 <meta property="og:image" content="figures/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -24,7 +24,7 @@
 <header class="nav">
   <a class="brand" href="#top"><b>♞</b> long arm</a>
   <nav>
-    <a href="#move">The move</a><a href="#how">How it works</a><a href="#real">Real game</a><a href="#arm">The arm</a><a href="#results">Results</a><a href="#story">Story</a><a href="#media">Video &amp; paper</a>
+    <a href="#move">The move</a><a href="#real">Real game</a><a href="#thesis">The hard part</a><a href="#how">How it works</a><a href="#arm">The arm</a><a href="#results">Results</a><a href="#story">Story</a><a href="paper.pdf">Paper</a>
   </nav>
 </header>
 
@@ -35,17 +35,18 @@
   <div class="wrap">
     <p class="kicker">UC Berkeley CS180/280A &middot; Final project &middot; Fall 2026</p>
     <h1>A robot that plays you<br>at <em>real</em> chess.</h1>
-    <p class="lede">A real board. Real pieces. You make your move, and a robot arm looks, thinks, reaches out and makes its own. No screen. No clicking. On December 10 it checkmated its human opponent.</p>
+    <p class="lede">A real board, real wooden pieces, and a robot arm made of 3D-printed plastic and hobby servos. You make your move; the arm looks, chooses a reply, reaches out and moves the piece itself. On December 10, 2026 it played two games against a person and won the first by checkmate.</p>
     <div class="cta">
       <a class="btn primary" href="#move">Watch the winning move <span>&darr;</span></a>
+      <a class="btn" href="paper.pdf">Read the paper (PDF)</a>
       <a class="btn" href="#real">Real footage</a>
     </div>
     <ul class="stats">
-      <li><b>30</b><span>moves the arm made on Dec 10, all by its own closed loop</span><i class="chip real">real</i></li>
-      <li><b>0&ndash;1</b><span>game 1 ended in checkmate on move 11, Black (the robot) wins</span><i class="chip real">real</i></li>
-      <li><b>6.0 mm</b><span>median distance of a placed piece from the square's centre</span><i class="chip real">real</i></li>
+      <li><b>1 of 2</b><span>games won against a person on Dec 10; game 1 ended in checkmate on Black's 11th move</span><i class="chip real">real</i></li>
+      <li><b>30</b><span>moves made by the arm itself, guided by its wrist camera; nobody moved a piece for it</span><i class="chip real">real</i></li>
+      <li><b>2&ndash;3 mm</b><span>how far off a grasp can be and still work; the arm's own model was off by 3 to 50 mm</span><i class="chip real">real</i></li>
     </ul>
-    <p class="hint">scroll &middot; drag the scene &middot; this 3D arm is the real arm's geometry</p>
+    <p class="hint">scroll &middot; drag the scene &middot; the 3D arm is built from the real arm's CAD meshes</p>
   </div>
 </section>
 
@@ -61,7 +62,7 @@
       <aside class="hud" aria-label="Joint angles measured on the real arm">
         <div class="hud-h"><span>real joint angles</span><b id="clock">00:00</b></div>
         <div id="joints"></div>
-        <p class="fine">Measured by the servos on <b>Dec 10, 2026, 08:19 PST</b>, game 1, move 11 (run <code>20261210_081914</code>). Black queen c7&nbsp;&rarr;&nbsp;h2 (the h2 pawn had already been taken off the board by the previous run). The 3D arm is driven by the logged angles; only the board and pieces are drawn.</p>
+        <p class="fine">Recorded by the arm's own servos at <b>08:19 PST on Dec 10, 2026</b>: game 1, Black's 11th move, queen c7&nbsp;&rarr;&nbsp;h2. In the previous launch the arm had already carried White's h2 pawn off the board before a safety limit refused the queen's path, so this replay starts from that position. The 3D arm moves through the logged angles; only the board and pieces are drawn.</p>
         <div class="hud-btns"><button id="play" type="button">&#9654; autoplay</button><button id="reset" type="button">&#8634;</button></div>
       </aside>
       <div class="mate" id="mate">CHECKMATE</div>
@@ -74,19 +75,19 @@
   <div class="wrap">
     <p class="kicker">The real thing</p>
     <h2>That was the replay. <em>This is the game.</em></h2>
-    <p class="lede">December 10, on a rooftop. A person plays White; Stockfish chooses Black's moves; the arm makes them. The clip shows the game with the board position beside it, ending in checkmate on move 11.</p>
+    <p class="lede">December 10, on a rooftop, from before sunrise to mid-morning. A person plays White. The Stockfish chess engine chooses Black's moves, and the arm makes them on the board.</p>
     <div class="reel">
       <figure class="clip wide">
         <video src="media/game1_mate.mp4" poster="media/game1_mate_poster.jpg" controls muted playsinline preload="none"></video>
-        <figcaption><i class="chip real">real</i> Game 1, Dec 10: from 1&hellip;c5 to 11&hellip;Qxh2#. Clock shown is wall-clock time.</figcaption>
+        <figcaption><i class="chip real">real</i> Game 1, sped up, from 1.&nbsp;Nf3 to 11&hellip;&nbsp;Qxh2#, with the position drawn beside it. The clock in the corner is the time of day.</figcaption>
       </figure>
       <figure class="clip">
         <video src="media/dec10_timelapse.mp4" poster="media/dec10_timelapse_poster.jpg" controls muted playsinline loop preload="none"></video>
-        <figcaption><i class="chip real">real</i> Timelapse of the morning, 07:13 to 09:39.</figcaption>
+        <figcaption><i class="chip real">real</i> Time-lapse of the whole morning, 06:30 to 09:49: both games.</figcaption>
       </figure>
       <figure class="clip">
-        <img src="media/long_arm_dec10.jpg" alt="The long arm reaching over the board at sunrise on December 10" loading="lazy" width="1100" height="619">
-        <figcaption><i class="chip real">real</i> The long arm reaching over the board, Dec 10, 07:23.</figcaption>
+        <img src="media/long_arm_dec10.jpg" alt="The long arm reaching over the chessboard at dawn on December 10" loading="lazy" width="1100" height="619">
+        <figcaption><i class="chip real">real</i> The long arm over the board at dawn, Dec 10.</figcaption>
       </figure>
     </div>
   </div>
@@ -97,47 +98,83 @@
   <div class="wrap narrow">
     <p class="kicker">The problem</p>
     <h2>Computers solved chess. <em>Hands</em> didn't.</h2>
-    <p class="lede">Choosing a move is the easy part: any phone can beat almost anyone. The hard part is everything a person does without thinking, so we built a robot to do it.</p>
+    <p class="lede">Choosing a good move is the easy part: a free chess program beats almost anyone. The hard part is what a person does without thinking: seeing the board, reaching every square, and putting a piece down where it belongs.</p>
     <div class="cards three">
-      <article><h3><i>1</i> See</h3><p>Lighting changes, pieces look alike from above, and a hand is always in the way. Reading a board from a camera is a hard vision problem in its own right.</p></article>
-      <article><h3><i>2</i> Reach</h3><p>A cheap robot arm is built for a desk, not a tournament board. Tournament squares are 57&nbsp;mm; the stock arm can pick from above on only <b>24 of 64</b> of them <i class="chip sim">sim</i></p></article>
-      <article><h3><i>3</i> Touch</h3><p>Pieces are tall and stand a few millimetres apart. Grab 5&nbsp;mm off and you knock over the neighbour. The arm has to look again and correct itself.</p></article>
+      <article><h3><i>1</i> See</h3><p>From a camera fixed above the board, pieces look alike and hands get in the way. One of our piece readers, 99.1% right on squares in online game videos, recognized the king in only <b>14.0%</b> of a robot's overhead frames. <i class="chip data">real data</i></p></article>
+      <article><h3><i>2</i> Reach</h3><p>A low-cost arm is built for a desk. Tournament squares are 57&nbsp;mm wide; the stock SO-101 can grip from straight above on only <b>24 of 64</b> of them. <i class="chip sim">sim</i></p></article>
+      <article><h3><i>3</i> Touch</h3><p>A piece has to be gripped within about <b>2&ndash;3 mm</b> of where the arm aims. Further off, the jaws close on air or catch the piece off-center, with its neighbors a few millimeters away. <i class="chip real">real</i></p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ THESIS: KNOWING WHERE THE GRIPPER IS ============ -->
+<section class="screen dim" id="thesis" data-cam="0.0 0.9 0.9  0 0.0 -0.2  40">
+  <div class="wrap">
+    <p class="kicker">The main finding</p>
+    <h2>The hard part: <em>knowing where the gripper is</em>.</h2>
+    <div class="thesis-text">
+      <p class="lede">We expected the hard part to be intelligence: reading the board, choosing moves, perhaps training a robot policy. It wasn't. The hard part was <b>registration</b>: knowing where the gripper is, relative to the board, to about two millimeters.</p>
+      <p>A robot arm normally works out where its hand is the way you might with your eyes closed: it adds up its joint angles. On a cheap printed arm that sum is wrong. The gears have play, the long plastic links sag, and a calibration done by eye is a few degrees off. Even after a careful calibration, the arm's model put its gripper a median <b>3.2&nbsp;mm</b> from where the board's corners said it was, with a tail to 10&nbsp;mm; before it, the error reached <b>50&nbsp;mm</b>. A grasp tolerates about 2&ndash;3&nbsp;mm.</p>
+      <p>So we stopped trusting the sum. A small camera rides on the gripper. At every grasp and every release it looks down at the board's grid of squares and works out where the gripper is from that picture alone. Camera and jaws are bolted to the same rigid part, so whatever the joints got wrong drops out: the measurement never passes through them. Engineers call this <b>closed loop</b> (look, correct, look again) as opposed to <b>open loop</b> (plan from the model and trust it).</p>
+    </div>
+    <figure class="budget" id="budget">
+      <figcaption class="budget-h"><b>Where the error is</b><span>Error in millimeters, log scale. Each row: dot = median, thick bar = to the 90th percentile (or the reported range), thin line = to the maximum.</span></figcaption>
+      <div class="budget-legend"><span><i style="background:#e07a35"></i>open loop: the arm trusts its own model</span><span><i style="background:#3a9fd4"></i>wrist loop: the camera measures the gripper</span><span><i class="band"></i>what a grasp tolerates</span></div>
+      <div class="budget-plot" id="budget-plot" role="img" aria-label="Chart: open-loop errors of 3 to 50 mm on the real arm sit right of the 2 to 3 mm grasp tolerance; the simulated wrist loop sits inside it; the real wrist loop places pieces a median 6.0 mm off, 3.7 mm once one constant offset is removed."></div>
+      <details class="budget-table"><summary>Show the numbers as a table</summary>
+        <table>
+          <thead><tr><th>What was measured</th><th>Status</th><th>Median</th><th>90th pct / range</th><th>Max</th></tr></thead>
+          <tbody>
+            <tr><td>Nov 21, stock arm: cameras vs. arm model (one calibration)</td><td>real</td><td>21</td><td>&ndash;</td><td>&ndash;</td></tr>
+            <tr><td>Dec 3: tip height after a hand-held calibration</td><td>real</td><td>&ndash;</td><td>17&ndash;50</td><td>&ndash;</td></tr>
+            <tr><td>Dec 3: elbow lag at the default servo gain</td><td>real</td><td>&ndash;</td><td>20&ndash;50</td><td>&ndash;</td></tr>
+            <tr><td>Dec 7: grasp point vs. board corners, careful calibration (135 looks)</td><td>real</td><td>3.2</td><td>5.8</td><td>10.0</td></tr>
+            <tr><td>Placement, open loop (18 picks)</td><td>sim</td><td>5.0</td><td>9.6</td><td>12.4</td></tr>
+            <tr><td>Placement, wrist loop (18 picks)</td><td>sim</td><td>0.7</td><td>1.7</td><td>2.3</td></tr>
+            <tr><td>Placement, wrist loop, Dec 10 games (31 pieces)</td><td>real</td><td>6.0</td><td>12.8</td><td>21.9</td></tr>
+            <tr><td>Same, with the one constant offset removed</td><td>real</td><td>3.7</td><td>7.4</td><td>&ndash;</td></tr>
+          </tbody>
+        </table>
+      </details>
+    </figure>
+    <div class="cards two">
+      <article><h3>What the wrist camera fixed</h3><p>In simulation, with the same arm errors injected, it cut the median placement error from <b>5.0</b> to <b>0.7&nbsp;mm</b> and held 16 of 18 pieces at the first grip, against 13 of 18 without it. <i class="chip sim">sim</i> On the real arm it made every move of the two games. <i class="chip real">real</i></p></article>
+      <article><h3>What it left</h3><p>Real pieces landed a median <b>6.0&nbsp;mm</b> from the center of a 42&nbsp;mm square: good enough to play, but mostly one constant shift. 28 of 31 pieces landed away from the robot. The shift lies within 1.6&nbsp;mm of a correction we had set by hand, reversed; an error in the camera-to-jaw calibration fits too, and the camera can see neither. What is left is one fixed calibration, not the joints' errors. <i class="chip real">real</i></p></article>
     </div>
   </div>
 </section>
 
 <!-- ============ HOW IT WORKS ============ -->
 <section class="steps" id="how">
-  <div class="wrap narrow intro"><p class="kicker">How it works</p><h2>Five steps, <em>every move</em>.</h2><p class="lede">The loop below runs once per move. The 3D scene highlights the step you are reading.</p></div>
+  <div class="wrap narrow intro"><p class="kicker">How it works</p><h2>Five steps, <em>every move</em>.</h2><p class="lede">This loop runs once per move. Only the last step uses the wrist camera; everything else is classical, with no learned policy. The 3D scene highlights the step you are reading.</p></div>
 
   <article class="step" data-step="1" data-cam="0.0 0.95 0.55  0 0 -0.08  40" data-off="-0.15">
     <div class="wrap narrow"><span class="num">01</span><h3>See</h3>
-      <p>A camera above the board looks at it; a neural network names the piece on every square. A second small camera on the gripper takes closer looks when it needs to.</p>
+      <p>After you move, a camera above the board takes a picture. Two small neural networks, fine-tuned from the YOLO11 detector, find the board's corners and the pieces. They do not have to name every piece correctly; the next step only needs to know which squares changed.</p>
       <ul class="facts">
-        <li><b>99.1%</b> of squares right on 1,906 held-out video frames from 51 videos <i class="chip data">real data, public videos</i></li>
-        <li><b>97%</b> of pieces right on our rig's frames with the retrained piece model (<b>33%</b> before) <i class="chip real">real, development frames</i></li>
+        <li><b>97%</b> of pieces read right on our rig's overhead frames after retraining on 7,221 more real images (<b>33%</b> before) <i class="chip real">real, development frames</i></li>
       </ul></div></article>
 
   <article class="step" data-step="2" data-cam="-0.45 0.5 0.6  0 0.02 -0.05  40" data-off="-0.15">
-    <div class="wrap narrow"><span class="num">02</span><h3>Know the position</h3>
-      <p>The board becomes text, the standard chess notation that every chess program speaks. Comparing two looks at the board tells the robot which move <em>you</em> just made.</p>
-      <ul class="facts"><li><b>84.0%</b> top-1 move reading on held-out videos <i class="chip data">real data</i></li></ul></div></article>
+    <div class="wrap narrow"><span class="num">02</span><h3>Work out your move</h3>
+      <p>The robot already knows the position before you move. So instead of reading the board from scratch, it asks which <em>legal</em> move best explains the change, and accepts it only when that move clearly beats the runner-up. The rules of chess do the recognizing.</p>
+      <ul class="facts"><li><b>28</b> of the person's moves on Dec 10 were confirmed this way from the camera; four more were typed in when the program was restarted <i class="chip real">real</i></li></ul></div></article>
 
   <article class="step" data-step="3" data-cam="0.5 0.6 0.55  0.0 0.03 -0.05  40" data-off="-0.15">
-    <div class="wrap narrow"><span class="num">03</span><h3>Think</h3>
-      <p>Stockfish, the world's strongest open-source chess engine, picks the reply. On December 10 we set it to a friendly Elo&nbsp;1500, so a person would have a fair game.</p></div></article>
+    <div class="wrap narrow"><span class="num">03</span><h3>Choose a reply</h3>
+      <p>Stockfish, a free, open-source chess engine, picks Black's reply. On December 10 it was set to play at an Elo rating of 1500 with one second per move.</p>
+      <ul class="facts"><li><b>0</b> stops came from choosing a move; every stop was physical <i class="chip real">real</i></li></ul></div></article>
 
   <article class="step" data-step="4" data-cam="0.3 0.55 -0.1  0 0.04 -0.18  40" data-off="-0.15">
     <div class="wrap narrow"><span class="num">04</span><h3>Plan in a digital twin</h3>
-      <p>Before the real arm moves, a simulated copy of the arm, board and pieces rehearses the move: where to grab, how high to lift so nothing is knocked, where to set down. If a plan would clip a neighbour it plans again.</p>
-      <ul class="facts"><li>Put-down more than <b>3 mm</b> off-centre is re-planned <i class="chip sim">sim</i></li></ul></div></article>
+      <p>A digital twin, a simulated copy of the arm, board and pieces in the MuJoCo physics simulator, plans the motion. Inverse kinematics finds joint angles that put the gripper where it needs to be, and every path is checked for collisions. Because this plan trusts the arm's model, it only goes as far as a point hovering above the piece. A safety layer adds joint limits, a speed cap, a stall guard and minimum heights.</p></div></article>
 
   <article class="step" data-step="5" data-cam="-0.25 0.22 0.15  0.06 0.04 -0.02  40" data-off="-0.15">
-    <div class="wrap narrow"><span class="num">05</span><h3>Look again, correct, grasp</h3>
-      <p>The camera on the gripper watches the piece while the hand closes in and nudges the arm until it is centred, then checks that something is actually in the jaws. After the release it measures where the piece landed.</p>
+    <div class="wrap narrow"><span class="num">05</span><h3>Look from the wrist, correct, grasp</h3>
+      <p>From the hover, the wrist camera finds the board's corners and the piece. The arm steps toward the piece, looks again and repeats as it descends. A held piece stops the jaws at least 1.5&deg; short of where they were told to close; if they close further, the grasp missed and the arm tries again, up to twice. The same loop sets the piece down and takes one more look to measure where it landed.</p>
       <ul class="facts">
-        <li>Closed loop <b>16/18</b> picks held vs <b>13/18</b> open loop; median error <b>0.7 mm</b> vs <b>5.0 mm</b> <i class="chip sim">sim</i></li>
-        <li>On the real arm, Dec 10: median <b>6.0 mm</b> from centre, <b>25 of 31</b> placements within 10 mm <i class="chip real">real</i></li>
+        <li>Wrist loop <b>16 of 18</b> pieces held vs <b>13 of 18</b> open loop; median placement error <b>0.7 mm</b> vs <b>5.0 mm</b> <i class="chip sim">sim</i></li>
+        <li>Dec 10: <b>37 of 50</b> grasps held; pieces a median <b>6.0 mm</b> from the square's center, <b>25 of 31</b> within 10 mm <i class="chip real">real</i></li>
       </ul></div></article>
 </section>
 
@@ -146,7 +183,7 @@
   <div class="wrap right">
     <p class="kicker">The long arm</p>
     <h2>The stock arm couldn't reach the board.<br>So we <em>made it longer</em>.</h2>
-    <p class="lede">We started from the SO-101, an open-source, low-cost robot arm. We 3D-printed new links: <b>+140&nbsp;mm</b> on the upper arm, <b>+150&nbsp;mm</b> on the forearm, with a spring to help the shoulder carry the extra lever.</p>
+    <p class="lede">The SO-101 is an open-source robot arm that costs a few hundred dollars. Out of the box it grips from straight above only on squares up to about 30&nbsp;mm. We printed new links, <b>+140&nbsp;mm</b> on the upper arm and <b>+150&nbsp;mm</b> on the forearm, and added a spring to help the shoulder hold up the longer reach.</p>
     <div class="reach">
       <div class="reach-h"><span>squares 57 mm &middot; grasp from above (&le;15&deg; tilt)</span><i class="chip sim">sim, kinematics</i></div>
       <div class="reach-bars">
@@ -156,14 +193,14 @@
       <div class="seg" role="tablist" aria-label="square size">
         <button data-mm="35" type="button">35 mm</button><button data-mm="45" type="button">45 mm</button><button data-mm="50" type="button">50 mm</button><button data-mm="57" type="button" class="on">57 mm</button>
       </div>
-      <img id="reach-img" src="figures/reach_grid.png" alt="Reach grids for stock and long arm at 35, 45, 50 and 57 millimetre squares" loading="lazy" width="1040" height="780">
+      <img id="reach-img" src="figures/reach_grid.png" alt="Reach grids for stock and long arm at 35, 45, 50 and 57 millimeter squares" loading="lazy" width="1040" height="780">
     </div>
     <figure class="photo"><img src="media/stock_arm_nov21.jpg" alt="The stock SO-101 on Nov 21" loading="lazy" width="506" height="900"><figcaption><i class="chip real">real</i> The stock SO-101 on the first rig, Nov 21.</figcaption></figure>
     <div class="cards two">
-      <article><h3>What held up in the real world</h3><ul><li>Built Dec 2&ndash;3 as a PLA prototype; first real runs Dec 3 <i class="chip real">real</i></li><li>Board reachable out to 260&nbsp;mm with the real shoulder limit <i class="chip real">real + sim</i></li></ul></article>
-      <article><h3>What surprised us</h3><ul><li>The spring bows below about &minus;20&deg; at the shoulder, which the design had not assumed <i class="chip real">real</i></li><li>The elbow sags 2&ndash;6&deg; at the default gain, 20&ndash;50&nbsp;mm at the gripper <i class="chip real">real</i></li><li>The sim servos were ~100&times; stiffer than the real ones <i class="chip real">real vs sim</i></li></ul></article>
+      <article><h3>What the design got right</h3><ul><li>Printed Dec 2&ndash;3; first real runs Dec 3 <i class="chip real">real</i></li><li>The spring cuts the worst-case shoulder torque from 2.87 to 1.63&nbsp;N&middot;m, against the servo's 2.94&nbsp;N&middot;m stall <i class="chip sim">sim</i></li><li>Printed links see 3&ndash;5&nbsp;MPa at servo stall, against a 45&nbsp;MPa strength <i class="chip design">analysis, not a physical test</i></li></ul></article>
+      <article><h3>Where the simulation was wrong</h3><ul><li>The spring bowed below about &minus;20&deg; at the shoulder, which shrank the board distance from which every square is reachable to about 260&nbsp;mm <i class="chip real">real</i></li><li>The elbow lagged 2&ndash;6&deg; at the default gain: 20&ndash;50&nbsp;mm at the gripper <i class="chip real">real</i></li><li>The simulated servos were about 100&times; stiffer than the real ones, so fixes that passed in simulation failed on hardware <i class="chip real">real vs sim</i></li></ul></article>
     </div>
-    <p class="fine"><b>Honest scope:</b> 57&nbsp;mm tournament squares are the design target and the sim result. Our December 10 games were on a <b>42&nbsp;mm</b> board.</p>
+    <p class="fine"><b>Honest scope:</b> 57&nbsp;mm tournament squares are the design target and a simulation result. The December 10 games were on a board with <b>42&nbsp;mm</b> squares.</p>
   </div>
 </section>
 
@@ -171,26 +208,31 @@
 <section class="screen dim" id="results" data-cam="0.9 0.7 0.9  0 0.05 -0.2  40">
   <div class="wrap">
     <p class="kicker">Results, with the labels on</p>
-    <h2>What worked, <em>and what didn't</em>.</h2>
-    <p class="lede">Every number below comes from our facts ledger, with its source and a status: <i class="chip real">real</i> measured on the real arm, <i class="chip data">real data</i> from real videos but not our rig, <i class="chip sim">sim</i> in the simulator, <i class="chip design">design</i> analysis or plan.</p>
+    <h2>The games, <em>and what they took</em>.</h2>
+    <p class="lede">Every number below comes from the paper or our facts ledger, with a status: <i class="chip real">real</i> measured on the real arm, <i class="chip data">real data</i> real photos or videos but not our rig, <i class="chip sim">sim</i> in simulation, <i class="chip design">design</i> analysis of a design.</p>
     <div class="grid">
-      <div class="num-card"><b>2</b><span>games vs a person on Dec 10, Stockfish at Elo 1500</span><i class="chip real">real</i></div>
-      <div class="num-card"><b>30</b><span>arm moves, 0 by hand, 0 by open loop. Game 1: mate on move 11</span><i class="chip real">real</i></div>
-      <div class="num-card"><b>6.0 mm</b><span>median placement error over 31 placements (best 1.1, worst 21.9)</span><i class="chip real">real</i></div>
-      <div class="num-card"><b>37 / 50</b><span>grasp closes held; 13 missed, 9 of them on one knight</span><i class="chip real">real</i></div>
-      <div class="num-card"><b>80 s</b><span>median per arm move (captures 97&ndash;118 s). Target 20&ndash;30 s: not built</span><i class="chip real">real</i></div>
-      <div class="num-card"><b>6.1 mm</b><span>placements sit off-centre the same way, a systematic bias, not random scatter</span><i class="chip real">real</i></div>
-      <div class="num-card"><b>16 / 18</b><span>closed-loop picks held vs 13/18 open loop, median error 0.7 vs 5.0 mm</span><i class="chip sim">sim</i></div>
-      <div class="num-card"><b>3&ndash;5 MPa</b><span>peak stress in the printed links at servo stall, against 45 MPa PLA yield</span><i class="chip design">analysis, not final</i></div>
+      <div class="num-card"><b>2</b><span>games against a person on Dec 10, Stockfish at Elo 1500. Game 1: checkmate on Black's 11th move</span><i class="chip real">real</i></div>
+      <div class="num-card"><b>30 of 32</b><span>Black moves the engine chose that the arm made. The other two it could not make</span><i class="chip real">real</i></div>
+      <div class="num-card"><b>17</b><span>program launches for the two games; a stopped run was restarted from the position on the board</span><i class="chip real">real</i></div>
+      <div class="num-card"><b>37 / 50</b><span>grasps held; 9 of the 13 misses were on one knight</span><i class="chip real">real</i></div>
+      <div class="num-card"><b>6.0 mm</b><span>median distance of a placed piece from its square's center, over 31 placements on 42 mm squares</span><i class="chip real">real</i></div>
+      <div class="num-card"><b>6.1 mm</b><span>constant offset shared by the placements; about it, the median error is 3.7 mm</span><i class="chip real">real</i></div>
+      <div class="num-card"><b>80 s</b><span>median time per arm move, from planning to the arm's return home</span><i class="chip real">real</i></div>
+      <div class="num-card"><b>0.7 mm</b><span>median placement error with the wrist loop, against 5.0 mm open loop</span><i class="chip sim">sim</i></div>
     </div>
-    <div class="honest">
-      <h3>Where it fell short</h3>
+    <div class="honest" id="took">
+      <h3>What it took: the honest numbers</h3>
+      <p class="honest-lead">The checkmate is real. All 30 of the arm's moves were made by the arm, guided by its wrist camera, and nobody moved a piece for the robot. But it was not a clean run, and here is what it took.</p>
       <ul>
-        <li>Game 2 stopped at move 20: the planner refused one capture seven times (the hover pose was below the arm's floor), then a servo bus read failed.</li>
-        <li>13 of 50 grasp closes missed. Moves take over a minute, about twice what a patient person would accept.</li>
-        <li>The perception numbers are from development frames and public videos, not a clean held-out test on our own board.</li>
-        <li>Tournament-size boards (57&nbsp;mm) are proven in simulation only. No 1,000-game run yet: that is where we are headed.</li>
+        <li><b>17 launches for two games.</b> When a run stopped, we restarted the program from the position on the board. Four of White's moves were typed in at a restart rather than read by the camera.</li>
+        <li><b>The mate took four launches.</b> Safety limits refused the queen's path three times. The fourth launch, with the minimum-height floors switched off, made the move. The motor-protection guards stayed on throughout.</li>
+        <li><b>White blundered.</b> In game 1 the person left a one-move mate threat unanswered; 8 of White's 35 legal replies would have stopped it.</li>
+        <li><b>Two engine moves were never made.</b> In game 2 the arm missed the knight on f6 nine times while trying to play 19&hellip;&nbsp;Bxf6, after which the person withdrew 19.&nbsp;Nxf6+ and played 19.&nbsp;Rd1 instead. Later a height floor refused every path to 20&hellip;&nbsp;Bxd1, and the person ended the game at move 20.</li>
+        <li><b>The robot graded its own placements.</b> Placement was measured by the wrist camera. On Dec 6 it agreed with eye and ruler to about 2&nbsp;mm; on Dec 10 it was not checked independently.</li>
+        <li><b>Two games are an existence proof, not a reliability estimate.</b> One board, one piece set, about 80&nbsp;s a move. For comparison, Gambit (2011) succeeded on 91.6% of 786 manipulations without help.</li>
+        <li><b>Some claims are simulation only:</b> reaching every square of a 57&nbsp;mm tournament board, and the wrist loop's 0.7&nbsp;mm.</li>
       </ul>
+      <p class="fine">The paper's appendix lists every launch, why it ended, and every setting that relaxed the safety layer. <a href="paper.pdf">Read the paper (PDF)</a></p>
     </div>
   </div>
 </section>
@@ -199,20 +241,20 @@
 <section class="screen dim" id="story" data-cam="-0.7 0.5 0.75  0 0.05 -0.25  40">
   <div class="wrap">
     <p class="kicker">How the idea changed</p>
-    <h2>Six weeks, <em>four pivots</em>.</h2>
+    <h2>Three changes <em>of plan</em>.</h2>
+    <p class="lede">We did not start out to build a measurement loop. Each pivot came from a result that did not go the way we expected.</p>
     <ol class="timeline">
-      <li><time>Oct 29</time><h4>Sim to real, first commit</h4><p>A reach policy trained in simulation in 13 minutes on a laptop GPU. The seed of the project. <i class="chip sim">sim</i></p></li>
-      <li><time>Nov 6</time><h4>The chess robot starts</h4><p>First commits to the chess-bot repository, building on a public simulated twin of an SO-101 chess station.</p></li>
-      <li><time>Nov 18</time><h4>Pivot 1: from a learned policy to a planner</h4><p>A scripted inverse-kinematics player plans every move in the twin. An early simulation-trained VLA policy had succeeded in 0 of 30 closed-loop trials on the hard set; the scripted expert 8 of 8. <i class="chip sim">sim</i></p></li>
-      <li><time>Nov 21</time><h4>Game 1, stock arm</h4><p>The stock arm played a person for a few moves on a small folding board. One move ended in a false grasp miss and was finished by hand. <i class="chip real">real</i></p></li>
-      <li><time>Dec 3</time><h4>Pivot 2: a longer arm</h4><p>The stock arm cannot grasp most squares of a bigger board, so we printed one with +140/+150&nbsp;mm links. First real runs the day it was built. <i class="chip real">real</i></p></li>
-      <li><time>Dec 6&ndash;8</time><h4>Pivot 3: open loop to wrist-camera closed loop</h4><p>Dead reckoning alone was too coarse for 42&nbsp;mm squares, so the gripper camera joined the loop. On Dec 8, 17 of 19 closes held after a recalibration. <i class="chip real">real</i></p></li>
-      <li><time>Dec 10</time><h4>The first good game</h4><p>A person played White, Stockfish chose Black, the arm made every move. Checkmate on move 11. <i class="chip real">real</i></p></li>
-      <li><time>Dec 12</time><h4>Merged</h4><p>The Dec 10 work landed in the main branch (pull request #610).</p></li>
+      <li><time>Oct 25 &ndash; Nov 9</time><h4>The plan: a learned policy, aimed by vision</h4><p>We assembled a stock SO-101 and set out to extend Kripner and Straka's work, which fine-tuned a vision-language-action model (VLA: a large neural network that maps camera images and an instruction straight to arm motions) to move a king on an empty board. Our part was to find the board in the camera image and aim the policy at it.</p></li>
+      <li><time>Nov 18</time><h4>Pivot 1: from a learned policy to a planner</h4><p>The aiming half worked: in their simulator, a scripted arm aimed from our detected board pose kept 79% success on moved boards, against 0% without it. The learned half did not. Our fine-tune scored 87% on offline checks but completed <b>0 of 30</b> trials when it actually controlled the arm; a scripted arm managed 8 of 8. Their own study shows why: with 316 demonstrations, success reached only 22% after 165,000 training updates, and we could afford 6,400. Our VLA was under-trained, not refuted. But even with 10,000 demonstrations their model failed over a third of its king moves on an empty board, and a game needs dozens of moves on a crowded one, so we built a classical planner instead. <i class="chip sim">sim</i></p></li>
+      <li><time>Nov 9 &ndash; 21</time><h4>Pivot 2: from recognizing pieces to explaining changes</h4><p>We spent weeks teaching models to read any position from a photo. One read 99.1% of squares right on held-out game videos, yet recognized the king in only 14.0% of a robot's overhead frames. The robot already knows the position, so it only needs to see what changed and let the rules name the move. <i class="chip data">real data</i></p></li>
+      <li><time>Nov 21</time><h4>First real game, stock arm</h4><p>On a folding board with 27&nbsp;mm squares, the arm's very first grasp missed: its model and the cameras disagreed by more than a grasp tolerates, and a calibration then measured a 21&nbsp;mm registration error. The game stopped during castling, when the wrist camera's housing, missing from the simulation, pressed into the arm's own shoulder. <i class="chip real">real</i></p></li>
+      <li><time>Dec 2 &ndash; 5</time><h4>The long arm, built and brought up</h4><p>Printed in two days. The spring bowed, the elbow lagged, and a blind pick of a bishop 13&nbsp;mm off its square's center missed. <i class="chip real">real</i></p></li>
+      <li><time>Dec 6 &ndash; 8</time><h4>Pivot 3: from open loop to closed loop</h4><p>The simulation had already shown a wrist camera cutting placement error from about 7 to 2&nbsp;mm. On the real arm it became essential: on Dec 6, 14 of 14 grasps held on a pawn; on Dec 8, a first full-board game reached move 14 with many interventions, while the open-loop fallback missed the king in 4 of 4 grasps. <i class="chip real">real</i></p></li>
+      <li><time>Dec 10</time><h4>Two games, one checkmate</h4><p>A person played White, Stockfish chose Black, and the wrist loop made every one of the arm's 30 moves. <i class="chip real">real</i></p></li>
     </ol>
     <div class="cards two">
-      <article><h3>Pivot 4: perception on real data</h3><p>We train the vision models on real chess video and photos from the internet only, no synthetic images, so the robot can walk up to any board and play.</p></article>
-      <article><h3>Built with AI agents in the loop</h3><p>Dozens of coding-agent sessions wrote, tested and reviewed this code. We kept a facts ledger so each number on this page traces to a log, a commit or a measurement.</p></article>
+      <article><h3>What we would do next</h3><p>The remaining error is a calibration the wrist camera cannot see: the fixed relation between camera and jaws. A look at the held piece just before release would see it. After that: more games, on more boards and piece sets, to measure reliability instead of showing it is possible.</p></article>
+      <article><h3>How we worked</h3><p>The code was written with AI coding agents working under the team's direction, with a written design before each experiment. The paper and this page were drafted with an AI model (Claude) and checked against the run logs; numbers we could not trace were left out.</p></article>
     </div>
   </div>
 </section>
@@ -223,22 +265,22 @@
     <p class="kicker">Standing on shoulders</p>
     <h2>What exists, <em>and what is ours</em>.</h2>
     <div class="cards three">
-      <article><h3>Existing</h3><ul>
-        <li><b>Chess robots:</b> Gambit (ICRA 2011) and many hobby builds on industrial or desktop arms.</li>
-        <li><b>Board recognition:</b> chesscog (2021), ChessReD (VISAPP 2024).</li>
-        <li><b>SO-101 chess + VLA:</b> Kripner's chess robot and simulated twin; &pi;0.5 (Physical Intelligence, 2025).</li>
-        <li><b>Tools:</b> Stockfish, MuJoCo (2012), YOLO11, Hugging Face LeRobot.</li>
+      <article><h3>Prior work</h3><ul>
+        <li><b>Gambit</b> (Matuszek et al., ICRA 2011): the closest system. A custom arm costing about $18,000 in parts; its palm camera raised success on deliberately misplaced pieces from 17.5% to 77.5%.</li>
+        <li><b>Kripner and Straka</b> (2026): fine-tuned the &pi;<sub>0.5</sub> VLA on an SO-101 to move a king between squares of an empty board, and released the simulator we started from.</li>
+        <li><b>Reading boards from photos:</b> Czyzewski et al. (2020), chesscog (W&ouml;lflein and Arandjelovi&cacute;, 2021), ChessReD (Masouris and van Gemert, VISAPP 2024).</li>
+        <li><b>Visual servoing,</b> steering a robot by what its camera sees: Hutchinson, Hager and Corke (1996); Chaumette and Hutchinson (2006).</li>
       </ul></article>
       <article><h3>Ours</h3><ul>
-        <li>The <b>long arm</b>: redesigned links, spring, and the planner that works with the real shoulder floor.</li>
-        <li>The <b>twin-first planner</b> with clearance checks and re-planning.</li>
-        <li>The <b>wrist-camera closed loop</b> for grasp and put-down.</li>
-        <li>Real games against a person, with every placement measured.</li>
+        <li>The <b>long arm</b>: longer printed links and a shoulder spring, reaching all 64 tournament squares in simulation.</li>
+        <li>The <b>wrist-camera loop</b> that registers the gripper to the board at every grasp and release, and the argument for why joint error cancels out of it.</li>
+        <li>A <b>complete game system</b> around it, and two real games against a person.</li>
+        <li>An <b>evaluation that keeps simulation and reality apart</b>: what stopped the robot, where the remaining 6&nbsp;mm comes from, and a negative result for VLA fine-tuning at our scale.</li>
       </ul></article>
       <article><h3>Not ours</h3><ul>
-        <li>The MuJoCo twin's original arm model and station (Kripner, Apache-2.0).</li>
-        <li>The SO-101 design and servos.</li>
-        <li>Stockfish, YOLO11 base weights, and the public chess datasets we trained on.</li>
+        <li>The SO-101 arm design and its servos.</li>
+        <li>Kripner and Straka's simulated chess station and arm model.</li>
+        <li>Stockfish, the MuJoCo simulator, YOLO11 base weights, Hugging Face LeRobot, &pi;<sub>0.5</sub>, and the public chess datasets we trained on.</li>
       </ul></article>
     </div>
   </div>
@@ -252,16 +294,16 @@
     <div class="media-grid">
       <figure class="slot video" id="video-slot">
         <!-- SLOT (a): explainer video. main: set window.SITE.youtube = "VIDEO_ID" (or .mp4 = "assets/explainer.mp4") in site-config.js -->
-        <div class="ph"><b>Explainer video</b><span>The 10&ndash;15 minute story of the project goes here.</span><em>coming soon</em></div>
+        <div class="ph"><b>Explainer video</b><span>The story of the project in one video.</span><em>coming soon</em></div>
       </figure>
       <figure class="slot paper" id="paper-slot">
-        <!-- SLOT (b): paper PDF. main: set window.SITE.paper = "paper.pdf" in site-config.js -->
-        <div class="ph"><b>Paper (PDF)</b><span>4-page workshop-style write-up.</span><em>coming soon</em></div>
+        <!-- SLOT (b): paper PDF, filled from window.SITE.paper in site-config.js -->
+        <a class="paper-link" href="paper.pdf"><b>Paper (PDF)</b><span>Playing Chess on a Real Board with a Low-Cost Robot Arm and a Wrist Camera. Four pages plus an appendix with every run.</span><em>open</em></a>
       </figure>
     </div>
     <div class="clips" id="clips"><!-- extra real clips/photos can be added via window.SITE.clips in site-config.js --></div>
-    <h3 class="sub">Where it is headed</h3>
-    <figure class="design"><img src="figures/rail_table_render.jpg" alt="Render of a long table with a rail carrying one robot arm past several chessboards" loading="lazy" width="1100" height="640"><figcaption><i class="chip design">design, rendered</i> One arm on a rail playing several boards at once (a simultaneous exhibition). A design, not built.</figcaption></figure>
+    <h3 class="sub">Also designed, never built</h3>
+    <figure class="design"><img src="figures/rail_table_render.jpg" alt="Render of a long table with a rail carrying one robot arm past several chessboards" loading="lazy" width="1100" height="640"><figcaption><i class="chip design">design, rendered</i> One arm on a rail, playing eight boards at once in a simultaneous exhibition. We designed and costed it and wrote build instructions; it was never built or run.</figcaption></figure>
   </div>
 </section>
 
@@ -278,8 +320,8 @@
       <div><b>Manni Cui</b></div>
     </div>
     <div class="links">
-      <a class="btn primary" href="https://github.com/flhkl1/chess-bot" rel="noopener">Code on GitHub</a>
-      <a class="btn" href="#media">Video &amp; paper</a>
+      <a class="btn primary" href="paper.pdf">Read the paper</a>
+      <a class="btn" href="https://github.com/flhkl1/chess-bot" rel="noopener">Code on GitHub</a>
     </div>
     <p class="tag">#BerkeleyCS180FinalProject2026</p>
     <p class="fine">UC Berkeley CS180/280A, Fall 2026. Arm meshes: SO-101 (open source). The 3D scene is rendered from the arm's CAD meshes and the logged joint angles; the board and pieces in it are drawn. Clips and photos in &ldquo;The real thing&rdquo; are filmed.</p>
@@ -289,6 +331,7 @@
 </main>
 
 <script src="site-config.js"></script>
+<script src="budget.js"></script>
 <script type="module" src="main.js"></script>
 <noscript><style>#loader{display:none}</style></noscript>
 </body>

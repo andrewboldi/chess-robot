@@ -12,7 +12,7 @@ const S = window.SITE || {};
       : `<video src="${S.mp4}" controls preload="none"></video>`;
   }
   const p = $('#paper-slot');
-  if (p && S.paper) p.innerHTML = `<a class="paper-link" href="${S.paper}"><b>Paper (PDF)</b><span>4-page workshop-style write-up</span><em style="color:var(--amber);font:11px var(--mono);letter-spacing:.2em">OPEN &#8599;</em></a>`;
+  if (p && S.paper) p.querySelectorAll('a.paper-link').forEach(a => { a.href = S.paper; });
   const c = $('#clips');
   if (c && S.clips && S.clips.length) {
     c.innerHTML = S.clips.map(k => k.src.match(/\.(mp4|webm)$/i)
@@ -85,7 +85,7 @@ function resize() {
 addEventListener('resize', resize); resize();
 const navEl = document.querySelector('.nav'); const navUpd = () => navEl.classList.toggle('scrolled', scrollY > innerHeight * .5); addEventListener('scroll', navUpd, { passive: true }); navUpd();
 
-/* ---------- board frame (metres). x: a->h files, z: toward rank 1 (the human), y: up. top of board = y 0 ---------- */
+/* ---------- board frame (meters). x: a->h files, z: toward rank 1 (the human), y: up. top of board = y 0 ---------- */
 const SQ = .042, N = 8, HALF = SQ * N / 2;
 const sqPos = (f, r) => new THREE.Vector3((f - 3.5) * SQ, 0, -(r - 3.5) * SQ); // f 0..7 (a..h), r 0..7 (rank 1..8)
 const world = new THREE.Group(); scene.add(world);
@@ -239,7 +239,7 @@ function setPose(q) {
 // scroll-progress -> real log time (seconds): compress the long wrist-camera jogging, keep grasp and place readable
 const KN = [[0, 15.5], [.10, 25], [.30, 57], [.40, 61.8], [.52, 67.2], [.72, 83.5], [.80, 86.5], [.92, 92.5], [1, 102.5]];
 function timeAt(p) { p = Math.min(1, Math.max(0, p)); for (let i = 1; i < KN.length; i++) if (p <= KN[i][0]) { const [p0, t0] = KN[i - 1], [p1, t1] = KN[i]; return t0 + (t1 - t0) * (p - p0) / (p1 - p0); } return KN[KN.length - 1][1]; }
-const PH = [[15.5, 'Leaving the rest pose'], [25, 'Hovering over c7: the wrist camera looks at the queen and nudges the arm until it is centred'], [57.5, 'Down onto the queen, jaw closing'], [62.5, 'Lifting the queen; the gripper reads closed on a piece'], [67.5, 'Carrying it over the board to h2, clear of every other piece'], [83.5, 'Set down and released; the camera measures where it landed'], [92, 'Back to the rest pose']];
+const PH = [[15.5, 'Leaving the rest pose'], [25, 'Hovering over c7: the wrist camera looks at the queen and nudges the arm until it is centered'], [57.5, 'Down onto the queen, jaw closing'], [62.5, 'Lifting the queen; the gripper reads closed on a piece'], [67.5, 'Carrying it over the board to h2, clear of every other piece'], [83.5, 'Set down and released; the camera measures where it landed'], [92, 'Back to the rest pose']];
 const jointsUI = $('#joints');
 const JN = ['shoulder pan', 'shoulder lift', 'elbow', 'wrist flex', 'wrist roll', 'gripper'];
 const RG = jointOrder.map(n => { const b = tree.find(x => x.joint === n); return b.range; });
@@ -262,7 +262,7 @@ function applyMove(p) {
   // queen rides in the gripper from the logged grasp to the logged release, then settles onto h2
   const h2 = sqPos(7, 1);
   if (t < ev.grasp) queen.position.copy(pieces.c7.userData.rest);
-  else if (t <= ev.release) { // the closing jaws centre the piece: ease from its resting spot into the gripper over 0.5 s
+  else if (t <= ev.release) { // the closing jaws center the piece: ease from its resting spot into the gripper over 0.5 s
     const g0 = sampleTcp(ev.grasp), a = Math.min(1, (t - ev.grasp) / .5), e = a * a * (3 - 2 * a), rs = pieces.c7.userData.rest;
     const ox = (rs.x - g0[0] / 1000) * (1 - e), oz = (rs.z + g0[1] / 1000) * (1 - e);
     queen.position.set(tc[0] / 1000 + ox, Math.max(0, tc[2] / 1000 - qy0), -tc[1] / 1000 + oz);
@@ -272,7 +272,7 @@ function applyMove(p) {
     queen.position.set(r[0] / 1000 + (h2.x - r[0] / 1000) * e, Math.max(0, r[2] / 1000 - qy0) * (1 - e), -r[1] / 1000 + (h2.z + r[1] / 1000) * e);
   }
   const held = t >= ev.grasp && t <= ev.release;
-  // the logged placement is a few mm off-centre: show the queen on the square once released
+  // the logged placement is a few mm off-center: show the queen on the square once released
   const mated = t >= ev.release + 1;
   mateEl.classList.toggle('on', mated && p < .985);
   king.material = mated ? matKingMate : matW;
@@ -331,7 +331,7 @@ function scrollState() {
     const f = Math.sin(Math.PI * Math.min(1, Math.max(0, (moveP - .3) / .5))) * .5; ttgt.lerp(moveFocus, f);
     tfov = 38; toffY = .07;
   } else {
-    // between content sections: interpolate poses by section centres
+    // between content sections: interpolate poses by section centers
     const c = y + vh / 2; let a = poses[0], b = poses[poses.length - 1], u = 0;
     const mids = poses.map(p => { const rr = p.el.getBoundingClientRect(); return rr.top + scrollY + rr.height / 2; });
     if (c <= mids[0]) { a = b = poses[0]; } else if (c >= mids[mids.length - 1]) { a = b = poses[poses.length - 1]; } else {
@@ -339,7 +339,7 @@ function scrollState() {
     }
     tpos = tp.copy(a.pos).lerp(b.pos, u); ttgt = tt.copy(a.tgt).lerp(b.tgt, u); tfov = a.fov + (b.fov - a.fov) * u; toff = a.off + (b.off - a.off) * u;
   }
-  // which pipeline step is centred?
+  // which pipeline step is centered?
   let cs = 0; steps.forEach(el => { const rr = el.getBoundingClientRect(); if (rr.top < vh * .6 && rr.bottom > vh * .4) cs = +el.dataset.step; });
   if (hl.userData.s !== cs) setStep(cs);
   return { tpos, ttgt, tfov, toff, toffY };

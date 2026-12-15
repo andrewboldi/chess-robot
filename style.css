@@ -174,3 +174,34 @@ h3{font-size:20px;letter-spacing:-.01em;margin-bottom:8px}
 @media(max-width:800px){.reel{grid-template-columns:1fr}.clip.wide{grid-column:auto}}
 .nav{transition:background .3s,backdrop-filter .3s}
 .nav.scrolled{background:linear-gradient(180deg,rgba(5,7,13,.92),rgba(5,7,13,.72));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+
+/* thesis: knowing where the gripper is */
+.thesis-text{max-width:760px}
+.thesis-text p:not(.lede){font-size:16.5px;color:#c4d0e8;margin-bottom:16px;max-width:68ch}
+.thesis-text b{color:var(--ink)}
+.budget{position:relative;margin:26px 0 8px;padding:18px 18px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);max-width:900px}
+.budget-h{display:grid;gap:4px;margin-bottom:10px}
+.budget-h b{font-size:17px}
+.budget-h span{font-size:13px;color:var(--mute)}
+.budget-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:#c4d0e8;margin-bottom:6px}
+.budget-legend span{display:inline-flex;align-items:center;gap:7px}
+.budget-legend i{display:inline-block;width:18px;height:8px;border-radius:4px}
+.budget-legend i.band{background:rgba(255,194,31,.25);height:14px;width:14px;border-radius:2px}
+.budget-plot{position:relative}
+.budget-plot svg{display:block;font-family:var(--sans)}
+.budget-plot .brow{cursor:default;outline:none}
+.budget-plot .brow:focus text,.budget-plot .brow:hover text{fill:var(--ink)}
+.budget-tip{position:absolute;z-index:3;max-width:250px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#0a1020;font-size:12.5px;color:#c4d0e8;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.budget-tip b{color:var(--ink)}
+.budget-table{margin-top:8px;font-size:13px;color:var(--mute)}
+.budget-table summary{cursor:pointer;font:12px var(--mono);letter-spacing:.06em;color:var(--cyan)}
+.budget-table table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+.budget-table th,.budget-table td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);color:#c4d0e8}
+.budget-table th{color:var(--mute);font-weight:500}
+.honest-lead{font-size:15.5px;color:var(--ink);margin:2px 0 12px;max-width:80ch}
+.honest .fine a{color:var(--cyan)}
+#thesis .cards.two{max-width:900px}
+.paper-link b{font-size:19px;color:var(--ink)}
+.paper-link span{font-size:14px;color:#c4d0e8;max-width:34ch;margin:0 auto}
+.paper-link em{font:11px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--amber);text-shadow:none}
+.paper-link:hover b{color:var(--cyan)}
