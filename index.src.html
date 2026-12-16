@@ -483,8 +483,31 @@
 </section>
 
 <!-- ============================================================ -->
+<section id="baseline">
+<h2><span class="sec">11</span>Baseline: a language model drives the arm</h2>
+
+<p>Three course staff suggested letting a large multimodal model control the robot directly, as Code as Policies does with model-written code and as live video assistants do with speech. On 15 December, twenty minutes before the deadline, we tried it on the same rig and the same 42&nbsp;mm board in the start position, on a living-room table at night. A fresh Claude Opus&nbsp;5.5 session started in an empty folder with none of our code and got two tools: one moves any servo to an angle (slowly, at most 30° per command, holding still if a joint pushes on something), and one saves a photo from the overhead, side or wrist camera. It was told only that a chessboard is in front of the arm, that the arm plays White, and that it should choose a legal move, make it with the gripper and go home within 10&nbsp;minutes. It got no board position, no joint directions, no link lengths, no calibration and no kinematics.</p>
+
+<table class="facts small" aria-label="A language model driving the arm">
+  <caption>A fresh Claude Opus&nbsp;5.5 session driving the servos from camera photos, 15 December. Times are wall-clock from the session’s start. <span class="tag r">real</span></caption>
+  <thead><tr><th></th><th class="n">Attempt 1</th><th class="n">Attempt 2</th></tr></thead>
+  <tbody>
+    <tr><td>Session length</td><td class="n">125 s</td><td class="n">115 s</td></tr>
+    <tr><td>of which waiting on the model</td><td class="n">55 s</td><td class="n">57 s</td></tr>
+    <tr><td>Servo commands / photos</td><td class="n">11 / 12</td><td class="n">9 / 11</td></tr>
+    <tr><td>Gripper hit the board frame</td><td class="n">yes</td><td class="n">yes</td></tr>
+    <tr><td>Piece moved</td><td class="n">no</td><td class="n">no</td></tr>
+  </tbody>
+</table>
+
+<p>Neither of the first two attempts moved a piece. Both times the session photographed the board, chose the White pawn nearest the arm (h2–h3), and worked out which way each joint turns by moving it and looking. Its first reach toward that pawn brought the gripper down onto the board’s wooden frame, pushing the board a few millimeters the first time. It saw the contact in its photos, backed off, sent the arm home and stopped: the first attempt after 125&nbsp;s, believing six of its ten minutes were gone, and the second, with a clock and the first attempt’s notes, after 115&nbsp;s.</p>
+
+<p>Without calibration or kinematics, the model spends its time rediscovering what our calibration and digital twin supply: which way each joint turns, where the board is, and how high the jaw is. Each look-and-move step took 10–20&nbsp;s. Our system takes a median of 80&nbsp;s for a whole move and places pieces a median of 6.0&nbsp;mm from the square’s center. Code as Policies gives its model perception and motion primitives rather than raw joints; at a real board, those primitives, registration above all, are where the work is. Two short attempts do not measure what such a model could do with more time or better tools.</p>
+</section>
+
+<!-- ============================================================ -->
 <section id="pivots">
-<h2><span class="sec">11</span>What we tried first</h2>
+<h2><span class="sec">12</span>What we tried first</h2>
 
 <p><b>From a learned policy to a planner.</b> Our proposal aimed a vision-language-action model (VLA) from a detected board pose, extending Kripner and Straka’s fine-tune of <m>\pi_{0.5}</m> that moves a king on an empty board. The geometric half worked: in their simulator, a scripted arm aimed from the detected pose kept 79% success on moved boards, against 0% from the nominal pose. The learned half did not. A <m>\pi_{0.5}</m> fine-tune on 300 simulated king moves reached 87% offline stage accuracy but completed 0 of 30 closed-loop trials, where a scripted expert completed 8 of 8. <span class="tag s">sim</span> Their own study suggests why: 316 demonstrations reach 22% only after 165k updates, against our 6,400. Our VLA was under-trained, not refuted. But even with 10,000 demonstrations <m>\pi_{0.5}</m> failed over a third of its king moves on an empty board, and a game needs dozens of moves on a crowded one.</p>
 
@@ -500,7 +523,7 @@
 
 <!-- ============================================================ -->
 <section id="code">
-<h2><span class="sec">12</span>The code</h2>
+<h2><span class="sec">13</span>The code</h2>
 
 <p>Everything above is in one public repository, <a href="https://github.com/flhkl1/chess-bot">github.com/flhkl1/chess-bot</a>. Table 3 counts it as of the night before the deadline; Figure 20 shows when the work happened. Almost all of it is Python.</p>
 
@@ -549,7 +572,7 @@
 
 <!-- ============================================================ -->
 <section id="limits">
-<h2><span class="sec">13</span>Limitations</h2>
+<h2><span class="sec">14</span>Limitations</h2>
 
 <p>Two games on one board with one piece set are an existence proof, not a reliability estimate, and far from Gambit’s 91.6% of manipulations without help. They took 17 launches, with the floors that refused the mate switched off; one White move was misread and four were entered at relaunches; people stood fallen pieces back up five times; and at 80&nbsp;s a move the robot is slow. Placement was measured by the loop’s own camera. The 57&nbsp;mm reach is simulation only, and the VLA attempt was under-resourced.</p>
 
