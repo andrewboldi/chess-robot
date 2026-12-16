@@ -88,7 +88,7 @@ async function build() {
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -5, 5);
-  const INK = new THREE.Color('#1e1d1a'), INK3 = new THREE.Color('#8a8478'), LOOP = new THREE.Color('#2456a6');
+  const INK = new THREE.Color('#1e1d1a'), INK3 = new THREE.Color('#8a8478'), LOOP = new THREE.Color('#0ea5e9');
   const fillW = new THREE.MeshBasicMaterial({ color: '#fbf8f1', polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const fillS = new THREE.MeshBasicMaterial({ color: '#d9d1c1', polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const fillB = new THREE.MeshBasicMaterial({ color: '#6d665a', polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
@@ -103,7 +103,7 @@ async function build() {
   { // board: squares as a texture, the slab as a line drawing
     const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d');
     const b = 56, s = (1024 - 2 * b) / 8;
-    g.fillStyle = '#f3efe6'; g.fillRect(0, 0, 1024, 1024);
+    g.fillStyle = '#f5f4ef'; g.fillRect(0, 0, 1024, 1024);
     for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { g.fillStyle = (f + r) % 2 ? '#cdbfa3' : '#efe9dc'; g.fillRect(b + f * s, b + r * s, s, s); }
     g.strokeStyle = '#1e1d1a'; g.lineWidth = 2; g.strokeRect(b, b, 1024 - 2 * b, 1024 - 2 * b);
     g.fillStyle = '#5b574f'; g.font = '28px "Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
